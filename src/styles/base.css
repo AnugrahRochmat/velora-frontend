@@ -1,0 +1,40 @@
+/* Base styles of the whole app, as drawn in the App foundation design. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+/* The menu sits beside the page, or above it when both no longer fit (below 772 px). */
+#app {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+}
+
+/* Stacked, the rows only take the height they need. */
+@media (max-width: 771px) {
+  #app {
+    align-content: flex-start;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+p {
+  margin: 0;
+  max-width: 56ch;
+  text-wrap: pretty;
+}

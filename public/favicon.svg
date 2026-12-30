@@ -1,0 +1,11 @@
+<!-- Browser tab icon: the small "Head on" drawing from the Icon board.
+     The two colours are the tokens --brand and --on-brand (same in both themes);
+     a tab icon cannot read the page's CSS variables. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <rect width="16" height="16" rx="3.7" fill="#FFC922"/>
+  <g transform="translate(2.1 2.1) scale(.118)" fill="none" stroke="#1B1B19" stroke-linejoin="round">
+    <path d="M14 51C2 27 15 14 32 18C42 20.5 46 23 50 23C54 23 58 20.5 68 18C85 14 98 27 86 51" stroke-width="15" stroke-linecap="round"/>
+    <path d="M50 22V38" stroke-width="17"/>
+    <rect x="39.5" y="46" width="21" height="51" rx="9" fill="#1B1B19" stroke="none"/>
+  </g>
+</svg>
