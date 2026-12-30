@@ -10,6 +10,29 @@ Web dashboard for Velora, a cycling tracker and planner. Vue 3 + Vite + TypeScri
 
 ## Local setup
 
-Copy `.env.example` to `.env` and fill in the values. `.env` is git-ignored.
+Needs Node 26. The frontend has no settings, so no `.env` file is needed.
 
-The project is not scaffolded yet.
+```
+npm ci
+```
+
+## Run
+
+| What             | Command                                                                        |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Development      | `npm run dev`. Requests to `/api` go to the backend on `http://127.0.0.1:4681` |
+| Production build | `npm run build`. The backend serves the result, `dist/`                        |
+
+## Checks
+
+`npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. GitHub Actions runs them on every pull request. `npm run format` fixes formatting.
+
+## Folders
+
+| Path                            | Holds                                                              |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `src/pages.ts`, `src/router.ts` | The list of pages that the menu, addresses and tab titles use      |
+| `src/components/`, `src/pages/` | Screens and components                                             |
+| `src/styles/`                   | Design tokens (a copy of the design system's file) and base styles |
+
+`src/state/`, `src/logic/` and `src/api/` hold state, rules and backend calls once there are any. The lint tool forbids imports across these layers.
