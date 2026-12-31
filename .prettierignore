@@ -2,3 +2,6 @@ dist/
 coverage/
 package-lock.json
 src/styles/tokens.css
+# A copy of the backend's file, and the types generated from it.
+src/api/openapi.json
+src/api/schema.d.ts
