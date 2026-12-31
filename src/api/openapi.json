@@ -351,6 +351,171 @@
         }
       }
     },
+    "/api/imports/current": {
+      "get": {
+        "operationId": "getCurrentImport",
+        "summary": "What the panel should show",
+        "description": "The running import, or an ended one that has not been seen yet, else null.",
+        "responses": {
+          "200": {
+            "description": "That import, or null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Import"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "description": "That import, or null.",
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}": {
+      "get": {
+        "operationId": "getImport",
+        "summary": "One import, seen or not",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/Import"
+                    }
+                  },
+                  "description": "The import.",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Velora does not know this import, or a newer one replaced it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/seen": {
+      "post": {
+        "operationId": "markImportSeen",
+        "summary": "The result has been shown",
+        "description": "No body. For an import that is still running nothing changes.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/Import"
+                    }
+                  },
+                  "description": "The import.",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Velora does not know this import.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/connection": {
+      "get": {
+        "operationId": "openImportConnection",
+        "summary": "Held open by the importing tab",
+        "description": "Server-sent events, without any event: an open connection says that the tab is there. Velora closes it when the import ends. An import without a connection for 6 seconds, from its start or after a break, is stopped.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Open until the import ends.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The import is not running."
+          }
+        }
+      }
+    },
     "/api/imports/{id}/files": {
       "post": {
         "operationId": "importFile",
