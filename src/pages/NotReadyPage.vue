@@ -10,10 +10,3 @@ const route = useRoute();
   <PageHeading :text="route.meta.pageName ?? ''" />
   <p class="lead">This page isn’t ready yet.</p>
 </template>
-
-<style scoped>
-.lead {
-  font-size: var(--text-lead);
-  line-height: 1.45;
-}
-</style>

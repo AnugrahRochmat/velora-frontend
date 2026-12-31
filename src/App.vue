@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef } from 'vue';
+import { nextTick, provide, useTemplateRef, watch } from 'vue';
 import { RouterView } from 'vue-router';
+import NotRunning from './components/NotRunning.vue';
+import { FOCUS_PAGE_HEADING } from './components/page-heading-focus';
 import SideMenu from './components/SideMenu.vue';
+import { NARROW_WINDOW_QUERY } from './config';
+import { CHECK_RUNNING, useRunningCheck } from './state/running';
 
+const { isRunning, check, retry } = useRunningCheck();
 const pageArea = useTemplateRef<HTMLElement>('pageArea');
 
 /** Also brings the heading into view in a narrow window, where the menu is above it. */
@@ -10,13 +15,28 @@ async function focusPageHeading() {
   await nextTick();
   pageArea.value?.querySelector('h1')?.focus();
 }
+
+/** The not-running screen and the page take each other's place, without losing the focus. */
+watch(isRunning, async (isBack) => {
+  // Read before the screen is swapped, while the focused element is still there.
+  const hadFocus = pageArea.value?.contains(document.activeElement);
+  if (hadFocus) await focusPageHeading();
+  else await nextTick();
+  if (!isBack && window.matchMedia(NARROW_WINDOW_QUERY).matches) {
+    pageArea.value?.querySelector('h1')?.scrollIntoView();
+  }
+});
+
+provide(CHECK_RUNNING, check);
+provide(FOCUS_PAGE_HEADING, focusPageHeading);
 </script>
 
 <template>
   <a class="skip-link" href="#content" @click.prevent="focusPageHeading">Skip to content</a>
   <SideMenu @choose="focusPageHeading" />
   <main id="content" ref="pageArea">
-    <RouterView />
+    <NotRunning v-if="!isRunning" :retry="retry" />
+    <RouterView v-else />
   </main>
 </template>
 
