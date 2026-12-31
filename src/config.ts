@@ -8,3 +8,5 @@ export const CHECKING_SHOWN_MIN_MS = 500;
 export const LOAD_TIMEOUT_MS = 30_000;
 /** The menu is above the page, not beside it. The same width as in the style sheets. */
 export const NARROW_WINDOW_QUERY = '(max-width: 771px)';
+/** The largest file Velora takes: 50 MB, the limit of the upload in the contract. */
+export const LARGEST_FILE_BYTES = 52_428_800;

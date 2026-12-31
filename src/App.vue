@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { nextTick, provide, useTemplateRef, watch } from 'vue';
-import { RouterView } from 'vue-router';
+import { RouterView, useRoute, useRouter } from 'vue-router';
+import { useWindowFileDrag } from './components/import/file-drag';
+import ImportPanel from './components/import/ImportPanel.vue';
 import NotRunning from './components/NotRunning.vue';
 import { FOCUS_PAGE_HEADING } from './components/page-heading-focus';
 import SideMenu from './components/SideMenu.vue';
 import { NARROW_WINDOW_QUERY } from './config';
+import { createImportPanel, IMPORT_PANEL } from './state/import-panel';
 import { CHECK_RUNNING, useRunningCheck } from './state/running';
 
 const { isRunning, check, retry } = useRunningCheck();
@@ -16,8 +19,35 @@ async function focusPageHeading() {
   pageArea.value?.querySelector('h1')?.focus();
 }
 
+const importPanel = createImportPanel(check);
+const route = useRoute();
+const router = useRouter();
+useWindowFileDrag();
+
+// The panel has no address, so a change of page closes it.
+watch(() => route.path, importPanel.close);
+
+/** The focus goes back to where the panel was opened from, or to the page's heading. */
+watch(
+  importPanel.isOpen,
+  async (isOpen) => {
+    if (isOpen) return;
+    const button = pageArea.value?.querySelector<HTMLElement>('[data-import-button]');
+    if (button) button.focus();
+    else await focusPageHeading();
+  },
+  { flush: 'post' },
+);
+
+async function seeRides() {
+  importPanel.close();
+  await router.push('/rides');
+  await focusPageHeading();
+}
+
 /** The not-running screen and the page take each other's place, without losing the focus. */
 watch(isRunning, async (isBack) => {
+  if (!isBack) importPanel.clear();
   // Read before the screen is swapped, while the focused element is still there.
   const hadFocus = pageArea.value?.contains(document.activeElement);
   if (hadFocus) await focusPageHeading();
@@ -28,6 +58,7 @@ watch(isRunning, async (isBack) => {
 });
 
 provide(CHECK_RUNNING, check);
+provide(IMPORT_PANEL, importPanel);
 provide(FOCUS_PAGE_HEADING, focusPageHeading);
 </script>
 
@@ -38,6 +69,7 @@ provide(FOCUS_PAGE_HEADING, focusPageHeading);
     <NotRunning v-if="!isRunning" :retry="retry" />
     <RouterView v-else />
   </main>
+  <ImportPanel @see-rides="seeRides" />
 </template>
 
 <style scoped>

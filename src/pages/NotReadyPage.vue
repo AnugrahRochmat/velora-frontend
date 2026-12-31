@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
-import PageHeading from '../components/PageHeading.vue';
+import PageHeader from '../components/PageHeader.vue';
 
 const route = useRoute();
 </script>
 
 <!-- AC-15: the name and one sentence. No placeholders, numbers or "no data". -->
 <template>
-  <PageHeading :text="route.meta.pageName ?? ''" />
+  <PageHeader :text="route.meta.pageName ?? ''" />
   <p class="lead">This page isn’t ready yet.</p>
 </template>

@@ -8,13 +8,17 @@ const NOT_READY = ['Home', 'Rides', 'Records', 'Fitness', 'Trends', 'Zones'];
 
 describe('a page that is not built (AC-15)', () => {
   it.each(NOT_READY)(
-    '%s shows its name and that it is not ready, and nothing else',
+    '%s shows its name, Import rides and that it is not ready, and nothing else',
     async (page) => {
       const { app } = await openVelora(`/${page.toLowerCase()}`);
 
-      const content = app.findAll('main *').map((part) => [part.element.tagName, part.text()]);
+      // Boxes and the drawing of the icon hold no content of their own.
+      const content = app
+        .findAll('main *:not(div, svg, path, span)')
+        .map((part) => [part.element.tagName, part.text()]);
       expect(content).toEqual([
         ['H1', page],
+        ['BUTTON', 'Import rides'],
         ['P', 'This page isn’t ready yet.'],
       ]);
     },
@@ -28,6 +32,7 @@ describe('Settings', () => {
     const content = app.findAll('main :is(h1, h2, p, button)').map((part) => part.text());
     expect(content).toEqual([
       'Settings',
+      'Import rides',
       'Theme',
       'System follows your computer’s light or dark setting.',
       'System',

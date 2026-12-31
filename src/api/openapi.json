@@ -2,10 +2,165 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Velora API",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "components": {
-    "schemas": {}
+    "schemas": {
+      "Import": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "totalFiles",
+          "folderCount",
+          "filesRead",
+          "currentFileName",
+          "addedCount",
+          "newestAdded",
+          "skipped",
+          "failed",
+          "ridesInVelora"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "looking",
+              "running",
+              "finished",
+              "stopped"
+            ]
+          },
+          "totalFiles": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "folderCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filesRead": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currentFileName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "newestAdded": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "startedAt",
+                "distanceKm"
+              ],
+              "properties": {
+                "startedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "distanceKm": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            "maxItems": 5
+          },
+          "skipped": {
+            "type": "object",
+            "required": [
+              "duplicates",
+              "tooShort"
+            ],
+            "properties": {
+              "duplicates": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tooShort": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "reason"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "not_fit",
+                    "cut_short",
+                    "unreadable",
+                    "no_ride",
+                    "not_a_ride",
+                    "unreachable",
+                    "not_saved"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "ridesInVelora": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
   },
   "paths": {
     "/api/health": {
@@ -32,6 +187,271 @@
                       ]
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports": {
+      "post": {
+        "operationId": "startImport",
+        "summary": "Start an import",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The import, looking for files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/Import"
+                    }
+                  },
+                  "description": "The import, looking for files.",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Velora could not read the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An import is already running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/found": {
+      "post": {
+        "operationId": "reportFoundFiles",
+        "summary": "The files of an import are listed",
+        "description": "totalFiles 0 ends the import at once; firstName is then left out.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "totalFiles",
+                  "folderCount"
+                ],
+                "properties": {
+                  "totalFiles": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "folderCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "firstName": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import, running, or finished without files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/Import"
+                    }
+                  },
+                  "description": "The import, running, or finished without files.",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Velora could not read the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Velora does not know this import.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The files were already listed, or the import has ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/files": {
+      "post": {
+        "operationId": "importFile",
+        "summary": "Import one file",
+        "description": "The body is the bytes of the file, at most 50 MB. nextName is left out for the last file, which ends the import. A file that is not taken is a normal answer, listed in failed or skipped.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "description": "The bytes of the file."
+              }
+            }
+          },
+          "description": "The bytes of the file."
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "name",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "nextName",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import after this file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/Import"
+                    }
+                  },
+                  "description": "The import after this file.",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Velora could not read the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Velora does not know this import.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The import is not running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is larger than 50 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

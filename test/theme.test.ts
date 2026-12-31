@@ -67,7 +67,7 @@ describe('the Theme section of Settings', () => {
     expect(app.get('main h2').text()).toBe('Theme');
     expect(app.get('main p').text()).toBe('System follows your computer’s light or dark setting.');
     expect(app.get('[role="group"][aria-label="Theme"]').findAll('button')).toHaveLength(3);
-    expect(app.findAll('main button').map((each) => each.text())).toEqual([
+    expect(app.findAll('main section button').map((each) => each.text())).toEqual([
       'System',
       'Light',
       'Dark',
@@ -77,7 +77,7 @@ describe('the Theme section of Settings', () => {
   it('has buttons that do not submit anything', async () => {
     const { app } = await loadSettings();
 
-    const types = app.findAll('main button').map((each) => each.attributes('type'));
+    const types = app.findAll('main section button').map((each) => each.attributes('type'));
 
     expect(types).toEqual(['button', 'button', 'button']);
   });
