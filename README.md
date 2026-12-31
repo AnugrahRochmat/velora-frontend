@@ -33,6 +33,7 @@ npm ci
 | ------------------------------- | ------------------------------------------------------------------ |
 | `src/pages.ts`, `src/router.ts` | The list of pages that the menu, addresses and tab titles use      |
 | `src/components/`, `src/pages/` | Screens and components                                             |
+| `src/state/`                    | State, such as the theme choice                                    |
 | `src/styles/`                   | Design tokens (a copy of the design system's file) and base styles |
 
-`src/state/`, `src/logic/` and `src/api/` hold state, rules and backend calls once there are any. The lint tool forbids imports across these layers.
+`src/logic/` and `src/api/` hold rules and backend calls once there are any. The lint tool forbids imports across these layers.

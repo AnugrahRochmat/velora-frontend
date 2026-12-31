@@ -3,6 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // AC-9: sets a stored Light or Dark before anything is drawn, so the other theme never
+      // flashes. Anything else means System. The key is the one src/state/theme.ts writes.
+      try {
+        const stored = localStorage.getItem('velora-theme');
+        if (stored === 'light' || stored === 'dark')
+          document.documentElement.dataset.theme = stored;
+      } catch {
+        // The browser blocks site data: the theme stays System.
+      }
+    </script>
     <title>Velora</title>
     <link rel="icon" href="/favicon.svg" />
   </head>
