@@ -39,6 +39,7 @@ npm ci
 | `src/components/`, `src/pages/` | Screens and components                                        |
 | `src/state/`                    | State: the theme choice, the running check, page loading      |
 | `src/logic/`                    | Rules as plain functions                                      |
+| `src/contract.ts`               | Types of the contract that more than one layer needs          |
 | `src/api/`                      | Backend calls, the contract copy and its types                |
 | `src/styles/`, `src/config.ts`  | Design tokens (a copy) and base styles; fixed numbers         |
 

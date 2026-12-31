@@ -44,6 +44,7 @@
   --font-display: 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif;
   --text-verdict: 60px;
   --text-h1: 40px;
+  --text-panel-title: 32px;
   --text-h2: 24px;
   --text-lead: 22px;
   --text-body: 17px;
@@ -64,6 +65,8 @@
   --radius-m: 10px;
   --radius-l: 20px;
   --border: 1px;
+  /* Dims the page behind a panel, the same in light and dark. */
+  --scrim: rgba(20, 20, 18, 0.55);
 }
 
 @media (prefers-color-scheme: dark) {

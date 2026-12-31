@@ -6,7 +6,7 @@ import { fakeVelora } from './velora';
 
 interface Options {
   /** A Velora that the test stops and starts. Without one it simply runs. */
-  velora?: ReturnType<typeof fakeVelora>;
+  velora?: Pick<ReturnType<typeof fakeVelora>, 'fetch'>;
   /** A made-up page, for behaviour that no real page shows yet. */
   extraRoute?: RouteRecordRaw;
 }

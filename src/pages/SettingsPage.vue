@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import PageHeading from '../components/PageHeading.vue';
+import PageHeader from '../components/PageHeader.vue';
 import ThemeSection from '../components/ThemeSection.vue';
 </script>
 
 <template>
-  <PageHeading text="Settings" />
+  <PageHeader text="Settings" />
   <ThemeSection />
 </template>
