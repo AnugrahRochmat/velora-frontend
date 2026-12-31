@@ -1,0 +1,80 @@
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { openVelora } from './app';
+
+enableAutoUnmount(afterEach);
+
+const NOT_READY = ['Home', 'Rides', 'Records', 'Fitness', 'Trends', 'Zones'];
+
+describe('a page that is not built (AC-15)', () => {
+  it.each(NOT_READY)(
+    '%s shows its name and that it is not ready, and nothing else',
+    async (page) => {
+      const { app } = await openVelora(`/${page.toLowerCase()}`);
+
+      const content = app.findAll('main *').map((part) => [part.element.tagName, part.text()]);
+      expect(content).toEqual([
+        ['H1', page],
+        ['P', 'This page isn’t ready yet.'],
+      ]);
+    },
+  );
+});
+
+describe('Settings', () => {
+  it('shows its heading only', async () => {
+    const { app } = await openVelora('/settings');
+
+    expect(app.get('main').text()).toBe('Settings');
+  });
+});
+
+describe('addresses (AC-6)', () => {
+  it.each(['/', '/nothing-here', '/abc.def', '/rides/12', '/index.html'])(
+    '%s opens Rides',
+    async (address) => {
+      const { router, heading } = await openVelora(address);
+
+      expect(router.currentRoute.value.path).toBe('/rides');
+      expect(heading().text()).toBe('Rides');
+    },
+  );
+
+  it('keeps the page when its address is opened again, as a reload does', async () => {
+    const { heading } = await openVelora('/zones');
+
+    expect(heading().text()).toBe('Zones');
+  });
+
+  it('returns to the previous page on Back', async () => {
+    const { router, heading, choose } = await openVelora('/rides');
+    await choose('Trends');
+    await choose('Settings');
+
+    router.back();
+    await flushPromises();
+
+    expect(heading().text()).toBe('Trends');
+  });
+
+  it('does not keep an unknown address as a step to go Back to', async () => {
+    const { router, heading } = await openVelora('/fitness');
+    await router.push('/nothing-here');
+
+    router.back();
+    await flushPromises();
+
+    expect(heading().text()).toBe('Fitness');
+  });
+});
+
+describe('the browser tab', () => {
+  it('is named after the page, and follows the menu', async () => {
+    const { choose } = await openVelora('/rides');
+    expect(document.title).toBe('Rides · Velora');
+
+    await choose('Settings');
+
+    expect(document.title).toBe('Settings · Velora');
+  });
+});

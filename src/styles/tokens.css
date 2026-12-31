@@ -1,0 +1,149 @@
+/* Velora design tokens. Version: see CHANGELOG.md. Fonts: @fontsource/barlow and
+   @fontsource/barlow-semi-condensed, bundled with the app, never loaded from the web.
+   <html data-theme="light|dark">; leave it off to follow the system. */
+
+:root {
+  color-scheme: light;
+  --bg: #F3F3F0;
+  --surface: #FFFFFF;
+  --sunk: #E6E6E1;
+  --line: #D4D4CE;
+  --field: #7A7A73;
+  --ink: #1B1B19;
+  --ink-2: #56564F;
+  --accent: #1B1B19;
+  --on-accent: #FFFFFF;
+  --accent-soft: #FFE48F;
+  --better: #1A7A3E;
+  --similar: #56564F;
+  --worse: #B93A0E;
+  --heart: #B0305A;
+  --cadence-soft: #DCEAFF;
+  --speed: #1B1B19;
+  --cadence: #1260D0;
+  --climb: #C3C3BB;
+  --fatigue: #7650A8;
+  --z1: #EBA0B1;
+  --z2: #D97189;
+  --z3: #BC4566;
+  --z4: #8A294A;
+  --z5: #531931;
+  --zone-none: #ACACA5;
+  --c1: #85B8FA;
+  --c2: #58A0FA;
+  --c3: #2A7CEB;
+  --c4: #125FCB;
+  --c5: #0C469A;
+  --c6: #082C64;
+  --brand: #FFC922;
+  --on-brand: #1B1B19;
+  --better-soft: #DCF1E2;
+  --worse-soft: #FBE4DA;
+  --similar-soft: #EAEAE5;
+  --font-text: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif;
+  --text-verdict: 60px;
+  --text-h1: 40px;
+  --text-h2: 24px;
+  --text-lead: 22px;
+  --text-body: 17px;
+  --text-small: 15px;
+  --text-caption: 14px;
+  --num-xl: 64px;
+  --num-l: 40px;
+  --num-m: 26px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --space-7: 56px;
+  --space-8: 80px;
+  --radius-s: 4px;
+  --radius-m: 10px;
+  --radius-l: 20px;
+  --border: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1C1C1A;
+    --surface: #262624;
+    --sunk: #353532;
+    --line: #474743;
+    --field: #8C8C84;
+    --ink: #F3F3EC;
+    --ink-2: #BABAB1;
+    --accent: #FFD24A;
+    --on-accent: #1B1B19;
+    --accent-soft: #4B4122;
+    --better: #74D491;
+    --similar: #BABAB1;
+    --worse: #FF9B78;
+    --heart: #F59AB2;
+    --cadence-soft: #18395F;
+    --speed: #F3F3EC;
+    --cadence: #74B2FF;
+    --climb: #5C5C56;
+    --fatigue: #C3AEF0;
+    --z1: #84465A;
+    --z2: #AA5871;
+    --z3: #D77A92;
+    --z4: #F0A5B7;
+    --z5: #FBD2DC;
+    --zone-none: #74746D;
+    --c1: #2259A6;
+    --c2: #2C70CC;
+    --c3: #438EF0;
+    --c4: #76AFFC;
+    --c5: #A8CEFF;
+    --c6: #D8E9FF;
+    --brand: #FFC922;
+    --on-brand: #1B1B19;
+    --better-soft: #1F3F2B;
+    --worse-soft: #4D2A1C;
+    --similar-soft: #3A3A37;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1C1C1A;
+  --surface: #262624;
+  --sunk: #353532;
+  --line: #474743;
+  --field: #8C8C84;
+  --ink: #F3F3EC;
+  --ink-2: #BABAB1;
+  --accent: #FFD24A;
+  --on-accent: #1B1B19;
+  --accent-soft: #4B4122;
+  --better: #74D491;
+  --similar: #BABAB1;
+  --worse: #FF9B78;
+  --heart: #F59AB2;
+  --cadence-soft: #18395F;
+  --speed: #F3F3EC;
+  --cadence: #74B2FF;
+  --climb: #5C5C56;
+  --fatigue: #C3AEF0;
+  --z1: #84465A;
+  --z2: #AA5871;
+  --z3: #D77A92;
+  --z4: #F0A5B7;
+  --z5: #FBD2DC;
+  --zone-none: #74746D;
+  --c1: #2259A6;
+  --c2: #2C70CC;
+  --c3: #438EF0;
+  --c4: #76AFFC;
+  --c5: #A8CEFF;
+  --c6: #D8E9FF;
+  --brand: #FFC922;
+  --on-brand: #1B1B19;
+  --better-soft: #1F3F2B;
+  --worse-soft: #4D2A1C;
+  --similar-soft: #3A3A37;
+}
