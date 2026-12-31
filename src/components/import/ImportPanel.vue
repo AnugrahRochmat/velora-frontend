@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue';
-import { addedResult } from '../../logic/import-result';
-import AddedResult from './AddedResult.vue';
+import { importResult } from '../../logic/import-result';
 import DropArea from './DropArea.vue';
 import ImportNotice from './ImportNotice.vue';
 import ImportProgress from './ImportProgress.vue';
+import ImportResult from './ImportResult.vue';
 import { useImportPanel } from './use-import-panel';
 
 defineEmits<{ seeRides: [] }>();
@@ -17,9 +17,10 @@ let pressedOnDimmed = false;
 /** Said once each: the start and the result, not every file. */
 const announcement = computed(() => {
   const run = panel.run.value;
-  if (run.stage === 'running') return 'Import started';
-  return panel.view.value === 'added' && run.stage === 'ended'
-    ? addedResult(run.report, new Date()).heading
+  // Only an import this tab sends has just started; one shown again has not.
+  if (panel.isSending.value) return 'Import started';
+  return panel.view.value === 'result' && run.stage === 'ended'
+    ? importResult(run.report, new Date()).heading
     : '';
 });
 
@@ -33,7 +34,9 @@ watch(panel.isOpen, (isOpen) => {
 });
 
 /** What takes the place of the focused element gets the focus. */
-watch(panel.view, async (view) => {
+watch(panel.view, async (view, previous) => {
+  // Loading takes and gives nothing to focus: the focus stays on the panel heading.
+  if (view === 'loading' || previous === 'loading') return;
   // Read before the views are swapped, while the focused element is still there.
   if (!dialog.value?.contains(document.activeElement)) return;
   await nextTick();
@@ -79,8 +82,9 @@ function closeFromDimmed(event: MouseEvent) {
         </button>
       </header>
       <span class="visually-hidden" role="status" data-announcement>{{ announcement }}</span>
-      <ImportProgress v-if="panel.view.value === 'progress'" />
-      <AddedResult v-else-if="panel.view.value === 'added'" @see-rides="$emit('seeRides')" />
+      <p v-if="panel.view.value === 'loading'" class="quiet" role="status">Loading your import</p>
+      <ImportProgress v-else-if="panel.view.value === 'progress'" />
+      <ImportResult v-else-if="panel.view.value === 'result'" @see-rides="$emit('seeRides')" />
       <template v-else>
         <ImportNotice v-if="panel.run.value.stage === 'failed'" />
         <DropArea />

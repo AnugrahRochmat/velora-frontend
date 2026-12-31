@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { addedResult } from '../../logic/import-result';
+import { importResult } from '../../logic/import-result';
 import { useImportPanel } from './use-import-panel';
 
 defineEmits<{ seeRides: [] }>();
 
 const panel = useImportPanel();
 const result = computed(() =>
-  panel.run.value.stage === 'ended' ? addedResult(panel.run.value.report, new Date()) : undefined,
+  panel.run.value.stage === 'ended' ? importResult(panel.run.value.report, new Date()) : undefined,
 );
 </script>
 
@@ -17,26 +17,30 @@ const result = computed(() =>
       <h2 tabindex="-1" data-view-heading>{{ result.heading }}</h2>
       <p class="quiet">{{ result.sentence }}</p>
     </div>
-    <div class="row">
+    <div v-if="result.added" class="row">
       <span class="mark">
         <svg class="icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
           <path d="M3 8.5 6.5 12 13 4.5" />
         </svg>
       </span>
-      <span class="count">{{ result.addedCount }}</span>
+      <span class="count">{{ result.added.count }}</span>
       <div class="what">
         <strong>Added</strong>
         <ul>
-          <li v-for="(name, index) in result.rideNames" :key="index">{{ name }}</li>
+          <li v-for="(name, index) in result.added.rideNames" :key="index">{{ name }}</li>
         </ul>
-        <span v-if="result.moreRides">{{ result.moreRides }}</span>
+        <span v-if="result.added.moreRides">{{ result.added.moreRides }}</span>
       </div>
     </div>
-    <div class="buttons">
+    <div v-if="result.added" class="buttons">
       <button type="button" class="button-primary" @click="$emit('seeRides')">
         See your rides
       </button>
       <button type="button" class="button-secondary" @click="panel.importMore">Import more</button>
+    </div>
+    <div v-else class="buttons">
+      <button type="button" class="button-primary" @click="panel.importMore">Import more</button>
+      <button type="button" class="button-secondary" @click="panel.close">Close</button>
     </div>
   </div>
 </template>

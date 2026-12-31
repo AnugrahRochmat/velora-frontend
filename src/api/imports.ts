@@ -5,18 +5,28 @@ type FoundFiles = operations['reportFoundFiles']['requestBody']['content']['appl
 type SentFile = operations['importFile']['parameters']['query'];
 
 const IMPORTS_PATH = '/api/imports' satisfies keyof paths;
+const CURRENT_PATH = '/api/imports/current' satisfies keyof paths;
 
-/** Sends one request about an import. Fails when Velora does not answer with the import. */
-async function post(path: string, contentType: string, body: BodyInit): Promise<ImportReport> {
-  const response = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': contentType },
-    body,
-  });
-  if (!response.ok) throw new Error(`${path} answered ${String(response.status)}`);
-  const answer = (await response.json()) as { import: ImportReport };
+/** Velora answered, but not with what was asked for. */
+export class RefusedRequest extends Error {
+  readonly status: number;
+
+  constructor(path: string, status: number) {
+    super(`${path} answered ${String(status)}`);
+    this.status = status;
+  }
+}
+
+/** Sends one request about an import. Fails when Velora does not answer with what was asked. */
+async function ask<T = ImportReport>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, { cache: 'no-store', ...init });
+  if (!response.ok) throw new RefusedRequest(path, response.status);
+  const answer = (await response.json()) as { import: T };
   return answer.import;
 }
+
+const post = (path: string, contentType: string, body: BodyInit) =>
+  ask(path, { method: 'POST', headers: { 'Content-Type': contentType }, body });
 
 const postJson = (path: string, body: object) =>
   post(path, 'application/json', JSON.stringify(body));
@@ -33,4 +43,35 @@ export function sendFile(id: string, { name, nextName }: SentFile, bytes: ArrayB
   const query = new URLSearchParams(nextName === undefined ? { name } : { name, nextName });
   const path = `${IMPORTS_PATH}/${id}/files?${query.toString()}`;
   return post(path, 'application/octet-stream', bytes);
+}
+
+/** The running import, or an ended one that has not been seen. */
+export function getCurrentImport() {
+  return ask<ImportReport | null>(CURRENT_PATH);
+}
+
+/** Nothing when Velora no longer knows this import. */
+export async function getImport(id: string): Promise<ImportReport | null> {
+  try {
+    return await ask(`${IMPORTS_PATH}/${id}`);
+  } catch (error) {
+    if (error instanceof RefusedRequest && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** The request has no body, so it must not name a content type: Velora would refuse it. */
+export function markImportSeen(id: string) {
+  return ask(`${IMPORTS_PATH}/${id}/seen`, { method: 'POST' });
+}
+
+/**
+ * Tells Velora that this tab is here for as long as the connection is open. Velora sends nothing
+ * over it, and the browser reconnects by itself after a break. Returns how to close it.
+ */
+export function holdConnection(id: string): () => void {
+  const connection = new EventSource(`${IMPORTS_PATH}/${id}/connection`);
+  return () => {
+    connection.close();
+  };
 }
