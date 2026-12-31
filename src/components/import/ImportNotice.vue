@@ -6,7 +6,7 @@
         <path d="M8 7v5M8 4v.6" />
       </svg>
     </span>
-    <div>
+    <div class="words">
       <strong>The import couldn’t start.</strong>
       <span class="quiet">
         Something went wrong. Your rides are safe on this computer. Try again.
@@ -36,7 +36,7 @@
   color: var(--ink-2);
 }
 
-div {
+.words {
   display: flex;
   flex-direction: column;
   gap: 2px;
