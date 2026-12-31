@@ -25,15 +25,21 @@ npm ci
 
 ## Checks
 
-`npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. GitHub Actions runs them on every pull request. `npm run format` fixes formatting.
+`npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run contract:check`, `npm test`, `npm run build`. GitHub Actions runs them on every pull request. `npm run format` fixes formatting.
+
+## API contract
+
+`src/api/openapi.json` is a copy of the backend's file, and `src/api/schema.d.ts` holds the types generated from it. After the backend's contract changes, run `npm run contract` here (it reads `../backend/openapi.json`) and commit both. `contract:check` fails when the types do not match the copy; it cannot tell that the copy is older than the backend's.
 
 ## Folders
 
-| Path                            | Holds                                                              |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `src/pages.ts`, `src/router.ts` | The list of pages that the menu, addresses and tab titles use      |
-| `src/components/`, `src/pages/` | Screens and components                                             |
-| `src/state/`                    | State, such as the theme choice                                    |
-| `src/styles/`                   | Design tokens (a copy of the design system's file) and base styles |
+| Path                            | Holds                                                         |
+| ------------------------------- | ------------------------------------------------------------- |
+| `src/pages.ts`, `src/router.ts` | The list of pages that the menu, addresses and tab titles use |
+| `src/components/`, `src/pages/` | Screens and components                                        |
+| `src/state/`                    | State: the theme choice, the running check, page loading      |
+| `src/logic/`                    | Rules as plain functions                                      |
+| `src/api/`                      | Backend calls, the contract copy and its types                |
+| `src/styles/`, `src/config.ts`  | Design tokens (a copy) and base styles; fixed numbers         |
 
-`src/logic/` and `src/api/` hold rules and backend calls once there are any. The lint tool forbids imports across these layers.
+A page that loads content puts it inside `PageContent`, which shows the loading and load-failed states. The lint tool forbids imports across these layers.

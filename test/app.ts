@@ -1,11 +1,21 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { createMemoryHistory } from 'vue-router';
+import { createMemoryHistory, type RouteRecordRaw } from 'vue-router';
 import App from '../src/App.vue';
 import { createAppRouter } from '../src/router';
+import { fakeVelora } from './velora';
+
+interface Options {
+  /** A Velora that the test stops and starts. Without one it simply runs. */
+  velora?: ReturnType<typeof fakeVelora>;
+  /** A made-up page, for behaviour that no real page shows yet. */
+  extraRoute?: RouteRecordRaw;
+}
 
 /** Opens Velora at an address, as typing it or reloading does. */
-export async function openVelora(address: string) {
+export async function openVelora(address: string, { velora, extraRoute }: Options = {}) {
+  if (!velora) fakeVelora();
   const router = createAppRouter(createMemoryHistory());
+  if (extraRoute) router.addRoute(extraRoute);
   await router.push(address);
   const app = mount(App, { attachTo: document.body, global: { plugins: [router] } });
   await flushPromises();
