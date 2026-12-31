@@ -22,10 +22,18 @@ describe('a page that is not built (AC-15)', () => {
 });
 
 describe('Settings', () => {
-  it('shows its heading only', async () => {
+  it('shows the theme choice only', async () => {
     const { app } = await openVelora('/settings');
 
-    expect(app.get('main').text()).toBe('Settings');
+    const content = app.findAll('main :is(h1, h2, p, button)').map((part) => part.text());
+    expect(content).toEqual([
+      'Settings',
+      'Theme',
+      'System follows your computer’s light or dark setting.',
+      'System',
+      'Light',
+      'Dark',
+    ]);
   });
 });
 
