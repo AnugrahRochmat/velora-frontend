@@ -453,6 +453,55 @@
         }
       }
     },
+    "/api/imports/{id}/stop": {
+      "post": {
+        "operationId": "stopImport",
+        "summary": "Stop an import",
+        "description": "No body. Also while looking for files. Rides already added stay; files not read are totalFiles minus filesRead. An import that has ended is not changed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import: stopped, or finished if it ended first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/Import"
+                    }
+                  },
+                  "description": "The import: stopped, or finished if it ended first.",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Velora does not know this import.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/imports/current": {
       "get": {
         "operationId": "getCurrentImport",

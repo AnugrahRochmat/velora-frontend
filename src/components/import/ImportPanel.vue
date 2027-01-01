@@ -5,6 +5,7 @@ import DropArea from './DropArea.vue';
 import ImportNotice from './ImportNotice.vue';
 import ImportProgress from './ImportProgress.vue';
 import ImportResult from './ImportResult.vue';
+import PanelSurface from './PanelSurface.vue';
 import { useImportPanel } from './use-import-panel';
 
 defineEmits<{ seeRides: [] }>();
@@ -18,7 +19,7 @@ let pressedOnDimmed = false;
 const announcement = computed(() => {
   const run = panel.run.value;
   // Only an import this tab sends has just started; one shown again has not.
-  if (panel.isSending.value) return 'Import started';
+  if (panel.isSending.value) return run.stage === 'running' && run.report ? 'Import started' : '';
   return panel.view.value === 'result' && run.stage === 'ended'
     ? importResult(run.report, new Date()).heading
     : '';
@@ -72,24 +73,31 @@ function closeFromDimmed(event: MouseEvent) {
     @mousedown="notePress"
     @click="closeFromDimmed"
   >
-    <div class="panel">
-      <header>
-        <h1 id="import-title" ref="title" tabindex="-1">Import rides</h1>
-        <button type="button" class="close" aria-label="Close import" @click="panel.close">
-          <svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 16 16">
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        </button>
-      </header>
-      <span class="visually-hidden" role="status" data-announcement>{{ announcement }}</span>
-      <p v-if="panel.view.value === 'loading'" class="quiet" role="status">Loading your import</p>
-      <ImportProgress v-else-if="panel.view.value === 'progress'" />
-      <ImportResult v-else-if="panel.view.value === 'result'" @see-rides="$emit('seeRides')" />
-      <template v-else>
-        <ImportNotice v-if="panel.run.value.stage === 'failed'" />
-        <DropArea />
-      </template>
-    </div>
+    <PanelSurface>
+      <div class="panel">
+        <header>
+          <h1 id="import-title" ref="title" tabindex="-1">Import rides</h1>
+          <button type="button" class="close" aria-label="Close import" @click="panel.close">
+            <svg class="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 16 16">
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        </header>
+        <span class="visually-hidden" role="status" data-announcement>{{ announcement }}</span>
+        <p v-if="panel.view.value === 'loading'" class="quiet" role="status">Loading your import</p>
+        <ImportProgress v-else-if="panel.view.value === 'progress'" />
+        <ImportResult v-else-if="panel.view.value === 'result'" @see-rides="$emit('seeRides')" />
+        <template v-else>
+          <ImportNotice
+            v-if="panel.run.value.stage === 'failed'"
+            heading="The import couldn’t start."
+          >
+            Something went wrong. Your rides are safe on this computer. Try again.
+          </ImportNotice>
+          <DropArea />
+        </template>
+      </div>
+    </PanelSurface>
   </dialog>
 </template>
 
@@ -102,6 +110,8 @@ dialog {
   max-height: 100%;
   margin: 0 0 0 auto;
   padding: 0;
+  /* The surface inside scrolls, so that what lies over it does not move with the content. */
+  overflow: hidden;
   border: 0;
   background: var(--surface);
   color: var(--ink);

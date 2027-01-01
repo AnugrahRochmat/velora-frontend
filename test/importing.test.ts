@@ -25,7 +25,7 @@ describe('importing', () => {
     ]);
   });
 
-  it('shows the progress, without a Stop import button, and moves focus to it', async () => {
+  it('shows the progress with Stop import, and moves focus to it', async () => {
     const { velora, panel, openPanel, choose, announced } = await openImport();
     velora.settings.holdFiles = true;
     await openPanel();
@@ -38,7 +38,7 @@ describe('importing', () => {
     expect(document.activeElement).toBe(heading.element);
     expect(panel().text()).toContain('Now reading a.fit');
     expect(panel().text()).toContain('You can close this panel. The import keeps going.');
-    expect(panel().text()).not.toContain('Stop import');
+    expect(panel().text()).toContain('Stop import');
     const bar = panel().get('[role="progressbar"]');
     expect(bar.attributes('aria-valuetext')).toBe('1 of 2 files');
     expect(announced()).toBe('Import started');

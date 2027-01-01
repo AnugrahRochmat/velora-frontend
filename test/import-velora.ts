@@ -87,7 +87,12 @@ export function fakeImportVelora() {
     holdStart: false,
     /** Answers every upload with "too large". */
     refuseUploads: false,
+    holdFound: false,
+    holdStop: false,
+    stopStatus: 200,
   };
+  const heldStops: (() => void)[] = [];
+  const hasEnded = () => ['finished', 'stopped'].includes(report().status);
   const notSent: unknown[] = [];
   const held: (() => void)[] = [];
   const health = velora.fetch.getMockImplementation();
@@ -150,21 +155,39 @@ export function fakeImportVelora() {
     return imports.read(path);
   }
 
+  /** Like Velora, an import that has ended is left as it is. */
+  async function stop(id: string) {
+    if (settings.holdStop) await new Promise<void>((resolve) => heldStops.push(resolve));
+    if (settings.stopStatus !== 200) return answer(settings.stopStatus, { message: 'broken' });
+    if (imports.latest.report?.id !== id) return answer(404, { message: 'unknown' });
+    if (hasEnded()) return answer(200, { import: report() });
+    return imports.keep({ ...report(), status: 'stopped', currentFileName: null });
+  }
+
+  const isHeld = (isList: boolean, isFile: boolean) =>
+    (isList && settings.holdFound) || (isFile && settings.holdFiles);
+
+  /** What the tab sends of a started import: its list, a file, or why not a file. */
+  async function take(address: URL, init?: RequestInit) {
+    const isList = address.pathname.endsWith('/found');
+    const isFile = address.pathname.endsWith('/files');
+    if (isHeld(isList, isFile)) await new Promise<void>((resolve) => held.push(resolve));
+    if (hasEnded()) return answer(409, { message: 'This import has ended.' });
+    if (isList) return list(json(init) as Parameters<typeof list>[0]);
+    if (isFile) return takeFile(address, init?.body as ArrayBuffer);
+    return takeNotSent(json(init) as Parameters<typeof takeNotSent>[0]);
+  }
+
   const importing = async (path: string, init?: RequestInit) => {
     const address = new URL(path, 'http://velora.test');
     if (address.pathname === '/api/imports') {
       if (settings.holdStart) await new Promise<void>((resolve) => held.push(resolve));
       return start();
     }
-    if (address.pathname.endsWith('/found')) {
-      return list(json(init) as Parameters<typeof list>[0]);
-    }
-    if (address.pathname.endsWith('/not-sent')) {
-      return takeNotSent(json(init) as Parameters<typeof takeNotSent>[0]);
-    }
-    if (!address.pathname.endsWith('/files')) return read(address.pathname);
-    if (settings.holdFiles) await new Promise<void>((resolve) => held.push(resolve));
-    return takeFile(address, init?.body as ArrayBuffer);
+    const [, stopped] = /^\/api\/imports\/([^/]+)\/stop$/.exec(address.pathname) ?? [];
+    if (stopped) return stop(stopped);
+    const isSent = /\/(found|files|not-sent)$/.test(address.pathname);
+    return isSent ? take(address, init) : read(address.pathname);
   };
   // `stop` of the plain fake replaces its behaviour, not this implementation.
   let isStopped = false;
@@ -184,7 +207,10 @@ export function fakeImportVelora() {
       imports.holds(held);
     },
     stop: () => (isStopped = true),
-    /** Answers the start or the file that is waiting. */
+    /** Answers the Stop import that is waiting. */
+    answerStop: () => heldStops.shift()?.(),
+    stopRequests: () => velora.fetch.mock.calls.filter(([path]) => path.endsWith('/stop')),
+    /** Answers the start, the list or the file that is waiting. */
     answerFile: () => held.shift()?.(),
     requests: () => velora.fetch.mock.calls.filter(([path]) => path !== '/api/health'),
     seenRequests: () => velora.fetch.mock.calls.filter(([path]) => path.endsWith('/seen')),
