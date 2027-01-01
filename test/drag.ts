@@ -7,6 +7,8 @@ export interface FakeFile {
 export interface FakeFolder {
   name: string;
   children: (FakeFile | FakeFolder)[];
+  /** Its contents can't be listed, as on a computer unplugged halfway. */
+  isUnlistable?: boolean;
 }
 
 export const folder = (
@@ -28,7 +30,7 @@ function fileEntry({ name, file }: FakeFile, fullPath: string) {
 }
 
 /** As a browser does, its reader hands out at most 100 entries at a time. */
-function folderEntry({ name, children }: FakeFolder, fullPath: string): object {
+function folderEntry({ name, children, isUnlistable }: FakeFolder, fullPath: string): object {
   const entries = children.map((child) => {
     const path = `${fullPath}/${child.name}`;
     return 'children' in child ? folderEntry(child, path) : fileEntry(child, path);
@@ -36,8 +38,9 @@ function folderEntry({ name, children }: FakeFolder, fullPath: string): object {
   const createReader = () => {
     let next = 0;
     return {
-      readEntries(found: (batch: object[]) => void) {
-        found(entries.slice(next, (next += 100)));
+      readEntries(found: (batch: object[]) => void, failed: (error: Error) => void) {
+        if (isUnlistable) failed(new DOMException('gone', 'NotFoundError'));
+        else found(entries.slice(next, (next += 100)));
       },
     };
   };
@@ -59,9 +62,16 @@ export function dataTransfer(files: File[], folders: FakeFolder[] = [], types = 
 }
 
 /** Fires a drag event as the browser does: on the element, bubbling up to the window. */
-export function drag(type: string, target: Element, data: DataTransfer) {
+export function drag(
+  type: string,
+  target: Element,
+  data: DataTransfer,
+  /** For `dragleave`: what the pointer moved on to. */
+  to: Element | null = null,
+) {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperty(event, 'dataTransfer', { value: data });
+  Object.defineProperty(event, 'relatedTarget', { value: to });
   target.dispatchEvent(event);
   return event;
 }

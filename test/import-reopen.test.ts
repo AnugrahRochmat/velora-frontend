@@ -188,10 +188,25 @@ describe('the connection that shows the tab is here (AC-13)', () => {
     expect(velora.connections[0]?.isOpen).toBe(false);
   });
 
-  it('is closed after a failure, and the import is followed until Velora ends it', async () => {
+  it('is closed after a failure, and the import is stopped', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { velora, panel, openPanel, choose } = await openImport();
     velora.settings.failFilesFrom = 2;
+    await openPanel();
+
+    await choose(file('a.fit'), file('b.fit'), file('c.fit'));
+
+    expect(velora.sent).toHaveLength(2);
+    expect(velora.stopRequests()).toHaveLength(1);
+    expect(velora.connections[0]?.isOpen).toBe(false);
+    expect(panel().get('h2').text()).toBe('Import stopped.');
+  });
+
+  it('is closed when stopping fails too, and the import is followed until Velora ends it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { velora, panel, openPanel, choose } = await openImport();
+    velora.settings.failFilesFrom = 2;
+    velora.settings.stopStatus = 500;
     await openPanel();
 
     await choose(file('a.fit'), file('b.fit'), file('c.fit'));
@@ -230,7 +245,7 @@ describe('when another import is already running', () => {
     await choose(file('a.fit'));
 
     expect(panel().get('h2').text()).toBe('Reading 3 of 13 files');
-    expect(panel().find('[role="alert"]').exists()).toBe(false);
+    expect(panel().text()).not.toContain('The import couldn’t start.');
     expect(velora.sent).toEqual([]);
     expect(velora.connections).toEqual([]);
   });

@@ -66,9 +66,16 @@ export async function getImport(id: string): Promise<ImportReport | null> {
   }
 }
 
-/** The request has no body, so it must not name a content type: Velora would refuse it. */
+// These requests have no body, so they must not name a content type: Velora would refuse them.
+const postNothing = (path: string) => ask(path, { method: 'POST' });
+
 export function markImportSeen(id: string) {
-  return ask(`${IMPORTS_PATH}/${id}/seen`, { method: 'POST' });
+  return postNothing(`${IMPORTS_PATH}/${id}/seen`);
+}
+
+/** Answers with the ended import, which is "finished" when it ended before it could be stopped. */
+export function stopImport(id: string) {
+  return postNothing(`${IMPORTS_PATH}/${id}/stop`);
 }
 
 /**

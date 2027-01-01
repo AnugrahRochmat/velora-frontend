@@ -1,4 +1,8 @@
-<!-- Above the drop area when an import could not be started or carried on. -->
+<!-- Something that stood in the way of an import, above what the panel shows. -->
+<script setup lang="ts">
+defineProps<{ heading: string }>();
+</script>
+
 <template>
   <div class="notice" role="alert">
     <span class="mark">
@@ -7,10 +11,8 @@
       </svg>
     </span>
     <div class="words">
-      <strong>The import couldn’t start.</strong>
-      <span class="quiet">
-        Something went wrong. Your rides are safe on this computer. Try again.
-      </span>
+      <strong>{{ heading }}</strong>
+      <span class="quiet"><slot /></span>
     </div>
   </div>
 </template>
