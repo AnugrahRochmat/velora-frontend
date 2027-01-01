@@ -29,7 +29,8 @@ export function createImportPanel(checkRunning: () => Promise<boolean>) {
 
   function open() {
     isOpen.value = true;
-    if (!sending.isSending.value) followed.load();
+    // A start that failed while the panel was closed is told now; closing then forgets it.
+    if (!sending.isSending.value && run.value.stage !== 'failed') followed.load();
   }
 
   /** This tab's import carries on; anything else is asked again on the next open. */

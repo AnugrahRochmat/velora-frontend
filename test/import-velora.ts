@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { ImportReport } from '../src/logic/import-result';
+import type { FailureReason, ImportReport } from '../src/logic/import-result';
 import { anImport } from './an-import';
 import { fakeVelora } from './velora';
 
@@ -70,7 +70,7 @@ function fakeImports() {
 }
 
 /**
- * A Velora that imports: it adds every file that has bytes. A test can hold back the answer to
+ * A Velora that imports: it adds every file that is sent. A test can hold back the answer to
  * each file, or make a request fail.
  */
 export function fakeImportVelora() {
@@ -84,7 +84,11 @@ export function fakeImportVelora() {
     failFilesFrom: Number.POSITIVE_INFINITY,
     currentStatus: 200,
     holdFiles: false,
+    holdStart: false,
+    /** Answers every upload with "too large". */
+    refuseUploads: false,
   };
+  const notSent: unknown[] = [];
   const held: (() => void)[] = [];
   const health = velora.fetch.getMockImplementation();
   const report = () => imports.latest.report ?? anImport();
@@ -93,8 +97,9 @@ export function fakeImportVelora() {
     const name = address.searchParams.get('name') ?? '';
     const nextName = address.searchParams.get('nextName');
     sent.push({ name, nextName, size: body.byteLength });
+    if (settings.refuseUploads) return answer(413, { message: 'too large' });
     if (sent.length >= settings.failFilesFrom) return answer(500, { message: 'broken' });
-    const addedCount = report().addedCount + (body.byteLength > 0 ? 1 : 0);
+    const addedCount = report().addedCount + 1;
     return imports.keep({
       ...report(),
       status: nextName === null ? 'finished' : 'running',
@@ -106,6 +111,18 @@ export function fakeImportVelora() {
         distanceKm: 20,
       })),
       ridesInVelora: 38 + addedCount,
+    });
+  }
+
+  function takeNotSent(body: { name: string; reason: FailureReason; nextName?: string }) {
+    notSent.push(body);
+    const { name, reason, nextName } = body;
+    return imports.keep({
+      ...report(),
+      status: nextName === undefined ? 'finished' : 'running',
+      filesRead: report().filesRead + 1,
+      currentFileName: nextName ?? null,
+      failed: [...report().failed, { name, reason }],
     });
   }
 
@@ -126,6 +143,8 @@ export function fakeImportVelora() {
     });
   }
 
+  const json = (init?: RequestInit): unknown => JSON.parse(init?.body as string);
+
   function read(path: string) {
     if (settings.currentStatus !== 200) return answer(settings.currentStatus, {});
     return imports.read(path);
@@ -133,9 +152,15 @@ export function fakeImportVelora() {
 
   const importing = async (path: string, init?: RequestInit) => {
     const address = new URL(path, 'http://velora.test');
-    if (address.pathname === '/api/imports') return start();
+    if (address.pathname === '/api/imports') {
+      if (settings.holdStart) await new Promise<void>((resolve) => held.push(resolve));
+      return start();
+    }
     if (address.pathname.endsWith('/found')) {
-      return list(JSON.parse(init?.body as string) as Parameters<typeof list>[0]);
+      return list(json(init) as Parameters<typeof list>[0]);
+    }
+    if (address.pathname.endsWith('/not-sent')) {
+      return takeNotSent(json(init) as Parameters<typeof takeNotSent>[0]);
     }
     if (!address.pathname.endsWith('/files')) return read(address.pathname);
     if (settings.holdFiles) await new Promise<void>((resolve) => held.push(resolve));
@@ -152,13 +177,14 @@ export function fakeImportVelora() {
     ...velora,
     settings,
     sent,
+    notSent,
     found,
     connections,
     holds: (held: ImportReport | undefined) => {
       imports.holds(held);
     },
     stop: () => (isStopped = true),
-    /** Answers the file that is waiting. */
+    /** Answers the start or the file that is waiting. */
     answerFile: () => held.shift()?.(),
     requests: () => velora.fetch.mock.calls.filter(([path]) => path !== '/api/health'),
     seenRequests: () => velora.fetch.mock.calls.filter(([path]) => path.endsWith('/seen')),
