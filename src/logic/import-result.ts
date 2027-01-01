@@ -1,8 +1,9 @@
 /** What the Import rides panel shows for an import, and in which words. */
 import type { ImportReport } from '../contract';
+import { failureReason } from './failure-reasons';
 import { rideName } from './ride-name';
 
-export type { ImportReport };
+export type { FailureReason, ImportReport } from '../contract';
 
 /** What is known of the import the panel is about. */
 export type ImportRun =
@@ -25,32 +26,82 @@ export function runOf(report: ImportReport | null): ImportRun {
   return { stage: isUnderWay(report) ? 'running' : 'ended', report };
 }
 
-/** A finished import that added nothing has no result of its own yet (VEL-STO-7). */
-export const hasResult = ({ status, addedCount }: ImportReport) =>
-  status === 'stopped' || addedCount > 0;
-
 export function importView(run: ImportRun): ImportView {
   if (run.stage === 'loading') return 'loading';
   if (run.stage === 'running') return 'progress';
-  return run.stage === 'ended' && hasResult(run.report) ? 'result' : 'drop';
+  return run.stage === 'ended' ? 'result' : 'drop';
 }
 
 const counted = (count: number, one: string, many: string) =>
   `${String(count)} ${count === 1 ? one : many}`;
 
-function stoppedSentence(addedCount: number): string {
-  if (addedCount === 0) return 'No rides were added. Drop the same files again to add them.';
-  const rides = counted(addedCount, 'ride was', 'rides were');
-  return `${rides} added before it stopped. Drop the same files again to add the rest.`;
+/** Which two buttons a result offers. */
+export type Choices = 'seeRides' | 'chooseAgain' | 'importMore';
+
+interface Words {
+  heading: string;
+  sentence: string;
+  choices: Choices;
 }
 
-function words({ status, addedCount, ridesInVelora }: ImportReport) {
-  if (status === 'stopped') {
-    return { heading: 'Import stopped.', sentence: stoppedSentence(addedCount) };
+function stoppedWords({ addedCount }: ImportReport): Words {
+  const heading = 'Import stopped.';
+  if (addedCount === 0) {
+    const sentence = 'No rides were added. Drop the same files again to add them.';
+    return { heading, sentence, choices: 'importMore' };
   }
+  const rides = counted(addedCount, 'ride was', 'rides were');
+  const sentence = `${rides} added before it stopped. Drop the same files again to add the rest.`;
+  return { heading, sentence, choices: 'seeRides' };
+}
+
+function noFilesWords({ folderCount }: ImportReport): Words {
+  const where = (folderCount ?? 0) > 1 ? 'those folders' : 'that folder';
+  return {
+    heading: 'No .fit files found.',
+    sentence: `There are no .fit files in ${where}, so nothing changed. They’re in the activities folder on your iGPSport.`,
+    choices: 'chooseAgain',
+  };
+}
+
+function failedWords({ addedCount, failed }: ImportReport): Words {
+  const added = addedCount ? counted(addedCount, 'ride', 'rides') : 'No rides';
+  const files = counted(failed.length, 'file', 'files');
+  return {
+    heading: `${added} added. ${files} didn’t work.`,
+    sentence: addedCount ? 'Everything else went in as usual.' : 'Nothing changed.',
+    choices: 'chooseAgain',
+  };
+}
+
+function nothingNewSentence({ duplicates, tooShort }: ImportReport['skipped']): string {
+  if (duplicates && tooShort) {
+    return 'Every file was either already in Velora or too short to be a ride, so nothing changed.';
+  }
+  const count = duplicates + tooShort;
+  const files = count === 1 ? 'This file is' : `All ${String(count)} files are`;
+  const why = tooShort ? 'too short to be a ride' : 'already in Velora';
+  return `${files} ${why}, so nothing changed.`;
+}
+
+function addedWords({ addedCount, ridesInVelora }: ImportReport): Words {
   return {
     heading: counted(addedCount, 'new ride is in.', 'new rides are in.'),
     sentence: `That brings you to ${counted(ridesInVelora, 'ride', 'rides')}.`,
+    choices: 'seeRides',
+  };
+}
+
+/** The first line that applies, in the design's order. */
+function words(report: ImportReport): Words {
+  if (report.status === 'stopped') return stoppedWords(report);
+  if (report.totalFiles === 0) return noFilesWords(report);
+  if (report.failed.length) return failedWords(report);
+  if (report.addedCount) return addedWords(report);
+  return {
+    heading: 'Nothing new this time.',
+    sentence: nothingNewSentence(report.skipped),
+    choices: 'importMore',
   };
 }
 
@@ -65,8 +116,40 @@ function addedRow({ addedCount, newestAdded }: ImportReport, now: Date, timeZone
   };
 }
 
+function skippedRow({ skipped: { duplicates, tooShort } }: ImportReport) {
+  const count = duplicates + tooShort;
+  if (count === 0) return undefined;
+  if (duplicates && tooShort) {
+    const notes = [
+      `${String(duplicates)} already in Velora`,
+      `${String(tooShort)} too short to be a ride`,
+    ];
+    return { count, notes };
+  }
+  return { count, notes: [tooShort ? 'Too short to be a ride' : 'Already in Velora'] };
+}
+
+function failedRow({ failed }: ImportReport) {
+  if (failed.length === 0) return undefined;
+  const files = failed.map(({ name, reason }) => ({ name, reason: failureReason(reason) }));
+  return { count: failed.length, files };
+}
+
+/** Only a stopped import leaves files unread; none are counted while it was still looking. */
+function notRead({ status, totalFiles, filesRead }: ImportReport): string | undefined {
+  const count = (totalFiles ?? 0) - filesRead;
+  if (status !== 'stopped' || count <= 0) return undefined;
+  return `${counted(count, 'file wasn’t', 'files weren’t')} read.`;
+}
+
 export function importResult(report: ImportReport, now: Date, timeZone?: string) {
-  return { ...words(report), added: addedRow(report, now, timeZone) };
+  return {
+    ...words(report),
+    added: addedRow(report, now, timeZone),
+    skipped: skippedRow(report),
+    failed: failedRow(report),
+    notRead: notRead(report),
+  };
 }
 
 export interface Progress {

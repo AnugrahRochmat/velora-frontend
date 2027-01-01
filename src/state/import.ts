@@ -1,24 +1,9 @@
 /** This tab's import: sends what was picked, one file at a time. */
 import { readonly, ref, type ShallowRef } from 'vue';
-import {
-  holdConnection,
-  RefusedRequest,
-  reportFoundFiles,
-  sendFile,
-  startImport,
-} from '../api/imports';
+import { holdConnection, RefusedRequest, startImport } from '../api/imports';
 import type { ImportReport, ImportRun } from '../logic/import-result';
-import { readBytes, type PickedFiles } from './dropped-files';
-
-/** Every report of an import that has been started, from its listing to its end. */
-async function* send(id: string, { files, folderCount }: PickedFiles) {
-  const found = { totalFiles: files.length, folderCount, firstName: files[0]?.name };
-  yield await reportFoundFiles(id, found);
-  for (const [index, file] of files.entries()) {
-    const names = { name: file.name, nextName: files[index + 1]?.name };
-    yield await sendFile(id, names, await readBytes(file));
-  }
-}
+import type { PickedFiles } from './dropped-files';
+import { sendFiles } from './send-files';
 
 const isAlreadyRunning = (error: unknown) =>
   error instanceof RefusedRequest && error.status === 409;
@@ -57,7 +42,7 @@ export function createImport(needs: SendingNeeds) {
       report = await startImport();
       if (own !== latest) return;
       closeConnection = holdConnection(report.id);
-      for await (report of send(report.id, picked)) {
+      for await (report of sendFiles(report.id, picked)) {
         if (own !== latest) return;
         needs.run.value = { stage: 'running', report };
       }

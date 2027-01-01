@@ -24,10 +24,10 @@ describe('what the panel shows', () => {
     expect(importView({ stage: 'ended', report })).toBe('result');
   });
 
-  it('is the drop area again after an import that added nothing', () => {
+  it('is the result of a finished import that added nothing, too (AC-4)', () => {
     const report = anImport({ status: 'finished', addedCount: 0 });
 
-    expect(importView({ stage: 'ended', report })).toBe('drop');
+    expect(importView({ stage: 'ended', report })).toBe('result');
   });
 
   it('is loading while Velora has not yet said what there is', () => {

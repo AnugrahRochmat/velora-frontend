@@ -3,6 +3,7 @@ import type { operations, paths } from './schema';
 
 type FoundFiles = operations['reportFoundFiles']['requestBody']['content']['application/json'];
 type SentFile = operations['importFile']['parameters']['query'];
+type FileNotSent = operations['reportFileNotSent']['requestBody']['content']['application/json'];
 
 const IMPORTS_PATH = '/api/imports' satisfies keyof paths;
 const CURRENT_PATH = '/api/imports/current' satisfies keyof paths;
@@ -43,6 +44,11 @@ export function sendFile(id: string, { name, nextName }: SentFile, bytes: ArrayB
   const query = new URLSearchParams(nextName === undefined ? { name } : { name, nextName });
   const path = `${IMPORTS_PATH}/${id}/files?${query.toString()}`;
   return post(path, 'application/octet-stream', bytes);
+}
+
+/** A file the browser does not send, and why. */
+export function reportFileNotSent(id: string, file: FileNotSent) {
+  return postJson(`${IMPORTS_PATH}/${id}/files/not-sent`, file);
 }
 
 /** The running import, or an ended one that has not been seen. */
