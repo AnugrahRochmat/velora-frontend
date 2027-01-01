@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { importResult } from '../../logic/import-result';
+import CountRow from './CountRow.vue';
+import FailedFiles from './FailedFiles.vue';
+import ResultButtons from './ResultButtons.vue';
 import { useImportPanel } from './use-import-panel';
 
 defineEmits<{ seeRides: [] }>();
@@ -17,31 +20,26 @@ const result = computed(() =>
       <h2 tabindex="-1" data-view-heading>{{ result.heading }}</h2>
       <p class="quiet">{{ result.sentence }}</p>
     </div>
-    <div v-if="result.added" class="row">
-      <span class="mark">
-        <svg class="icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
-          <path d="M3 8.5 6.5 12 13 4.5" />
-        </svg>
-      </span>
-      <span class="count">{{ result.added.count }}</span>
-      <div class="what">
-        <strong>Added</strong>
+    <div v-if="result.added || result.skipped || result.failed">
+      <CountRow v-if="result.added" kind="added" label="Added" :count="result.added.count">
         <ul>
           <li v-for="(name, index) in result.added.rideNames" :key="index">{{ name }}</li>
         </ul>
         <span v-if="result.added.moreRides">{{ result.added.moreRides }}</span>
-      </div>
+      </CountRow>
+      <CountRow v-if="result.skipped" kind="skipped" label="Skipped" :count="result.skipped.count">
+        <span v-for="note in result.skipped.notes" :key="note">{{ note }}</span>
+      </CountRow>
+      <CountRow
+        v-if="result.failed"
+        kind="failed"
+        label="Not imported"
+        :count="result.failed.count"
+      />
     </div>
-    <div v-if="result.added" class="buttons">
-      <button type="button" class="button-primary" @click="$emit('seeRides')">
-        See your rides
-      </button>
-      <button type="button" class="button-secondary" @click="panel.importMore">Import more</button>
-    </div>
-    <div v-else class="buttons">
-      <button type="button" class="button-primary" @click="panel.importMore">Import more</button>
-      <button type="button" class="button-secondary" @click="panel.close">Close</button>
-    </div>
+    <FailedFiles v-if="result.failed" :files="result.failed.files" />
+    <p v-if="result.notRead" class="quiet not-read">{{ result.notRead }}</p>
+    <ResultButtons :choices="result.choices" @see-rides="$emit('seeRides')" />
   </div>
 </template>
 
@@ -58,64 +56,13 @@ const result = computed(() =>
   gap: 6px;
 }
 
-.row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-3) 0;
-  border-bottom: var(--border) solid var(--line);
-}
-
-.mark {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: var(--sunk);
-  color: var(--better);
-}
-
-.count {
-  min-width: 40px;
-  font-family: var(--font-display);
-  font-size: var(--num-l);
-  font-weight: 600;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.what {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  padding-top: var(--space-1);
-  line-height: 1.35;
-}
-
-strong {
-  font-weight: 600;
-}
-
 ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-ul,
-.what > span {
+.not-read {
   font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-}
-
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
 }
 </style>

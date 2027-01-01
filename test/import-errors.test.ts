@@ -29,6 +29,28 @@ describe('when an import goes wrong', () => {
     expect(panel().text()).toContain('Drop your .fit files here');
   });
 
+  it('says so on the next opening, and only then, when the panel was closed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { velora, panel, openPanel, closePanel, choose } = await openImport();
+    velora.settings.holdStart = true;
+    velora.settings.startStatus = 500;
+    await openPanel();
+    await choose(file('a.fit'));
+    await closePanel();
+    velora.answerFile();
+    await settle();
+
+    await openPanel();
+
+    expectCouldNotStart(panel().get('[role="alert"]').text());
+    expect(panel().text()).toContain('Drop your .fit files here');
+
+    await closePanel();
+    await openPanel();
+
+    expect(panel().find('[role="alert"]').exists()).toBe(false);
+  });
+
   it('says it couldn’t start when Velora can’t say what there is to show', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { velora, panel, openPanel } = await openImport();

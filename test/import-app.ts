@@ -1,6 +1,6 @@
 import { flushPromises, type DOMWrapper } from '@vue/test-utils';
 import { openVelora } from './app';
-import { dataTransfer, drag } from './drag';
+import { dataTransfer, drag, type FakeFolder } from './drag';
 import { fakeImportVelora } from './import-velora';
 
 export const file = (name: string, content = 'x') => new File([content], name);
@@ -42,7 +42,7 @@ export async function openImport(address = '/rides') {
     await input.trigger('change');
     await settle();
   };
-  const dropOn = async (target: Element, files: File[], folders: string[] = []) => {
+  const dropOn = async (target: Element, files: File[], folders: FakeFolder[] = []) => {
     drag('drop', target, dataTransfer(files, folders));
     await settle();
   };

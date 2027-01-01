@@ -1,5 +1,6 @@
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
+import { LARGEST_FILE_BYTES } from '../src/config';
 import { file, openImport, settle } from './import-app';
 
 enableAutoUnmount(afterEach);
@@ -118,18 +119,7 @@ describe('importing', () => {
     expect(document.activeElement).toBe(heading().element);
   });
 
-  it('returns to the drop area, with no new text, when nothing was added', async () => {
-    const { panel, openPanel, choose } = await openImport();
-    await openPanel();
-    const before = panel().text();
-
-    await choose(file('empty.fit', ''));
-
-    expect(panel().text()).toBe(before);
-    expect(panel().find('h2').exists()).toBe(false);
-  });
-
-  it('sends an empty body for a file that can’t be opened, and carries on', async () => {
+  it('reports a file that can’t be opened, and carries on', async () => {
     const { velora, panel, openPanel, choose } = await openImport();
     const unplugged = file('a.fit');
     unplugged.arrayBuffer = () => Promise.reject(new DOMException('gone', 'NotFoundError'));
@@ -137,7 +127,34 @@ describe('importing', () => {
 
     await choose(unplugged, file('b.fit'));
 
-    expect(velora.sent.map(({ size }) => size)).toEqual([0, 1]);
-    expect(panel().get('h2').text()).toBe('1 new ride is in.');
+    expect(velora.notSent).toEqual([{ name: 'a.fit', reason: 'unreachable', nextName: 'b.fit' }]);
+    expect(velora.sent.map(({ name }) => name)).toEqual(['b.fit']);
+    expect(panel().get('h2').text()).toBe('1 ride added. 1 file didn’t work.');
+  });
+
+  it('reports a file that isn’t .fit and one over 50 MB without sending them', async () => {
+    const { velora, openPanel, choose } = await openImport();
+    const large = file('b.fit');
+    Object.defineProperty(large, 'size', { value: LARGEST_FILE_BYTES + 1 });
+    await openPanel();
+
+    await choose(file('a.gpx'), large);
+
+    expect(velora.notSent).toEqual([
+      { name: 'a.gpx', reason: 'not_fit', nextName: 'b.fit' },
+      { name: 'b.fit', reason: 'unreadable' },
+    ]);
+    expect(velora.sent).toEqual([]);
+  });
+
+  it('reports a file Velora refuses as too large, and carries on', async () => {
+    const { velora, panel, openPanel, choose } = await openImport();
+    velora.settings.refuseUploads = true;
+    await openPanel();
+
+    await choose(file('a.fit'));
+
+    expect(velora.notSent).toEqual([{ name: 'a.fit', reason: 'unreadable' }]);
+    expect(panel().get('h2').text()).toBe('No rides added. 1 file didn’t work.');
   });
 });

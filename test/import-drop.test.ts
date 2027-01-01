@@ -1,6 +1,6 @@
 import { enableAutoUnmount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
-import { dataTransfer, drag } from './drag';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dataTransfer, drag, folder } from './drag';
 import { file, openImport, settle } from './import-app';
 
 enableAutoUnmount(afterEach);
@@ -16,14 +16,47 @@ describe('dropping files', () => {
     expect(panel().get('h2').text()).toBe('1 new ride is in.');
   });
 
-  it('counts a dropped folder without sending it', async () => {
+  it('imports the .fit files of a dropped folder and its subfolders, in path order', async () => {
+    const { velora, openPanel, dropOn, dropArea } = await openImport();
+    await openPanel();
+    const old = folder('old', file('c.FIT'), file('notes.txt'));
+
+    await dropOn(dropArea(), [], [folder('activities', file('z.fit'), old, file('a.fit'))]);
+
+    expect(velora.found).toEqual([{ totalFiles: 3, folderCount: 1, firstName: 'a.fit' }]);
+    expect(velora.sent.map(({ name }) => name)).toEqual(['a.fit', 'old/c.FIT', 'z.fit']);
+    expect(velora.notSent).toEqual([]);
+  });
+
+  it('takes more than the 100 files a browser hands out at a time', async () => {
+    const { velora, openPanel, dropOn, dropArea } = await openImport();
+    await openPanel();
+    const files = Array.from({ length: 205 }, (_, index) => file(`${String(1000 + index)}.fit`));
+
+    await dropOn(dropArea(), [], [folder('activities', ...files)]);
+    await vi.waitFor(() => {
+      expect(velora.sent).toHaveLength(205);
+    });
+  });
+
+  it('says no .fit files were found in a folder without any', async () => {
+    const { velora, panel, openPanel, dropOn, dropArea } = await openImport();
+    await openPanel();
+
+    await dropOn(dropArea(), [], [folder('photos', file('a.jpg'))]);
+
+    expect(velora.found).toEqual([{ totalFiles: 0, folderCount: 1 }]);
+    expect(panel().get('h2').text()).toBe('No .fit files found.');
+  });
+
+  it('lists a file of a folder that can no longer be opened as not reached', async () => {
     const { velora, openPanel, dropOn, dropArea } = await openImport();
     await openPanel();
 
-    await dropOn(dropArea(), [], ['activities']);
+    await dropOn(dropArea(), [], [folder('activities', { name: 'a.fit' }, file('b.fit'))]);
 
-    expect(velora.found).toEqual([{ totalFiles: 0, folderCount: 1 }]);
-    expect(velora.sent).toEqual([]);
+    expect(velora.notSent).toEqual([{ name: 'a.fit', reason: 'unreachable', nextName: 'b.fit' }]);
+    expect(velora.sent.map(({ name }) => name)).toEqual(['b.fit']);
   });
 
   it('takes a file drag over the whole window, so the browser never opens the file', async () => {

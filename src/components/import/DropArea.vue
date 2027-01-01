@@ -1,21 +1,11 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue';
-import { pickedFromDrop, pickedFromList } from '../../state/dropped-files';
+import { pickedFromDrop } from '../../state/dropped-files';
+import ChooseFiles from './ChooseFiles.vue';
 import { useDropTarget } from './file-drag';
 import { useImportPanel } from './use-import-panel';
 
 const panel = useImportPanel();
-const input = useTemplateRef<HTMLInputElement>('input');
 const { isOver, handlers } = useDropTarget((data) => void panel.begin(pickedFromDrop(data)));
-
-function choose() {
-  const chosen = input.value;
-  if (!chosen?.files?.length) return;
-  const picked = pickedFromList(chosen.files);
-  // Emptied, so that choosing the same files again counts as a choice.
-  chosen.value = '';
-  void panel.begin(picked);
-}
 </script>
 
 <template>
@@ -26,10 +16,7 @@ function choose() {
       </svg>
       <strong>Drop your .fit files here</strong>
       <p class="quiet">One or many. They’re in the activities folder on your iGPSport.</p>
-      <button type="button" class="button-primary" data-choose-files @click="input?.click()">
-        Choose files
-      </button>
-      <input ref="input" type="file" accept=".fit" multiple hidden @change="choose" />
+      <ChooseFiles class="button-primary" data-choose-files>Choose files</ChooseFiles>
     </div>
     <p class="note quiet">
       Rides already in Velora are skipped, so you can drop the whole folder every time. Files stay

@@ -1,13 +1,59 @@
+/** A file inside a made-up folder. Without a `file`, it can no longer be opened. */
+export interface FakeFile {
+  name: string;
+  file?: File;
+}
+
+export interface FakeFolder {
+  name: string;
+  children: (FakeFile | FakeFolder)[];
+}
+
+export const folder = (
+  name: string,
+  ...children: (File | FakeFile | FakeFolder)[]
+): FakeFolder => ({
+  name,
+  children: children.map((child) =>
+    child instanceof File ? { name: child.name, file: child } : child,
+  ),
+});
+
+function fileEntry({ name, file }: FakeFile, fullPath: string) {
+  const open = (found: (file: File) => void, failed: (error: Error) => void) => {
+    if (file) found(file);
+    else failed(new DOMException('gone', 'NotFoundError'));
+  };
+  return { name, fullPath, isDirectory: false, file: open };
+}
+
+/** As a browser does, its reader hands out at most 100 entries at a time. */
+function folderEntry({ name, children }: FakeFolder, fullPath: string): object {
+  const entries = children.map((child) => {
+    const path = `${fullPath}/${child.name}`;
+    return 'children' in child ? folderEntry(child, path) : fileEntry(child, path);
+  });
+  const createReader = () => {
+    let next = 0;
+    return {
+      readEntries(found: (batch: object[]) => void) {
+        found(entries.slice(next, (next += 100)));
+      },
+    };
+  };
+  return { name, fullPath, isDirectory: true, createReader };
+}
+
 /** What a browser hands over on a drag: the test tool cannot make folders itself. */
-export function dataTransfer(files: File[], folders: string[] = [], types = ['Files']) {
-  const item = (file: File | null, isDirectory: boolean) => ({
+export function dataTransfer(files: File[], folders: FakeFolder[] = [], types = ['Files']) {
+  const item = (file: File | null, entry: object) => ({
     kind: 'file',
     getAsFile: () => file,
-    webkitGetAsEntry: () => ({ isDirectory }),
+    webkitGetAsEntry: () => entry,
   });
   const items = [
-    ...files.map((file) => item(file, false)),
-    ...folders.map((name) => item(new File([], name), true)),
+    ...files.map((file) => item(file, { isDirectory: false })),
+    ...folders.map((dropped) => item(null, folderEntry(dropped, `/${dropped.name}`))),
   ];
   return { types, items, dropEffect: 'copy' } as unknown as DataTransfer;
 }
