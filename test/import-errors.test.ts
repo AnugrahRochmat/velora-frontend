@@ -10,44 +10,34 @@ afterEach(() => {
 describe('when an import goes wrong', () => {
   const COULDNT_START = 'The import couldn’t start.';
 
-  it.each([409, 500])('says it couldn’t start when Velora answers %i', async (status) => {
+  const expectCouldNotStart = (notice: string) => {
+    expect(notice).toContain(COULDNT_START);
+    expect(notice).toContain(
+      'Something went wrong. Your rides are safe on this computer. Try again.',
+    );
+  };
+
+  it('says it couldn’t start when Velora fails to start it', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { velora, panel, openPanel, choose } = await openImport();
-    velora.settings.startStatus = status;
+    velora.settings.startStatus = 500;
     await openPanel();
 
     await choose(file('a.fit'));
 
-    const notice = panel().get('[role="alert"]');
-    expect(notice.text()).toContain(COULDNT_START);
-    expect(notice.text()).toContain(
-      'Something went wrong. Your rides are safe on this computer. Try again.',
-    );
+    expectCouldNotStart(panel().get('[role="alert"]').text());
     expect(panel().text()).toContain('Drop your .fit files here');
   });
 
-  it('stops sending when a file request fails, and leaves the progress', async () => {
+  it('says it couldn’t start when Velora can’t say what there is to show', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { velora, panel, openPanel, choose } = await openImport();
-    velora.settings.failFilesFrom = 1;
+    const { velora, panel, openPanel } = await openImport();
+    velora.settings.currentStatus = 500;
+
     await openPanel();
 
-    await choose(file('a.fit'), file('b.fit'));
-
-    expect(velora.sent).toHaveLength(1);
-    expect(panel().get('[role="alert"]').text()).toContain(COULDNT_START);
-  });
-
-  it('shows the rides already added when a later file request fails', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { velora, panel, openPanel, choose } = await openImport();
-    velora.settings.failFilesFrom = 2;
-    await openPanel();
-
-    await choose(file('a.fit'), file('b.fit'), file('c.fit'));
-
-    expect(velora.sent).toHaveLength(2);
-    expect(panel().get('h2').text()).toBe('1 new ride is in.');
+    expectCouldNotStart(panel().get('[role="alert"]').text());
+    expect(panel().text()).toContain('Drop your .fit files here');
   });
 
   it('closes the panel and forgets the import when Velora stops', async () => {

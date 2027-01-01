@@ -39,7 +39,8 @@ describe('dropping files', () => {
     }
     await settle();
 
-    expect(velora.requests()).toEqual([]);
+    // Only the question the panel asked on opening.
+    expect(velora.requests().map(([path]) => path)).toEqual(['/api/imports/current']);
   });
 
   it('accepts a drag over the drop area', async () => {

@@ -8,7 +8,8 @@ export const file = (name: string, content = 'x') => new File([content], name);
 /** Reading a file takes a turn of its own, which flushing promises does not cover. */
 export const settle = async () => {
   for (let turn = 0; turn < 5; turn += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    // Not a timeout: tests that fake those still settle.
+    await new Promise((resolve) => setImmediate(resolve));
     await flushPromises();
   }
 };

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import type { ImportReport } from '../src/logic/import-result';
 import { anImport } from './an-import';
 import { fakeVelora } from './velora';
@@ -14,32 +15,90 @@ const answer = (status: number, body: unknown) => ({
   json: () => Promise.resolve(body),
 });
 
+/** Stands in for the browser's `EventSource`, which the test tool does not have. */
+function fakeConnections() {
+  const connections: { url: string; isOpen: boolean }[] = [];
+  vi.stubGlobal(
+    'EventSource',
+    class {
+      private readonly connection;
+
+      constructor(url: string) {
+        this.connection = { url, isOpen: true };
+        connections.push(this.connection);
+      }
+
+      close() {
+        this.connection.isOpen = false;
+      }
+    },
+  );
+  return connections;
+}
+
+/** What Velora holds: the latest import, and whether its result was seen. */
+function fakeImports() {
+  const latest: { report?: ImportReport; isSeen: boolean } = { isSeen: false };
+
+  function keep(report: ImportReport) {
+    latest.report = report;
+    return answer(200, { import: report });
+  }
+
+  function current() {
+    const { report, isSeen } = latest;
+    const isEnded = report?.status === 'finished' || report?.status === 'stopped';
+    return answer(200, { import: isEnded && isSeen ? null : (report ?? null) });
+  }
+
+  return {
+    latest,
+    keep,
+    /** Another tab, or an earlier one, has this import. */
+    holds(report: ImportReport | undefined) {
+      latest.report = report;
+      latest.isSeen = false;
+    },
+    read(path: string) {
+      const [, id, action] = /^\/api\/imports\/([^/]+)\/?(seen)?$/.exec(path) ?? [];
+      if (id === 'current') return current();
+      if (!latest.report || latest.report.id !== id) return answer(404, { message: 'unknown' });
+      if (action) latest.isSeen = true;
+      return answer(200, { import: latest.report });
+    },
+  };
+}
+
 /**
  * A Velora that imports: it adds every file that has bytes. A test can hold back the answer to
  * each file, or make a request fail.
  */
 export function fakeImportVelora() {
   const velora = fakeVelora();
+  const imports = fakeImports();
+  const connections = fakeConnections();
   const sent: SentFile[] = [];
   const found: unknown[] = [];
   const settings = {
     startStatus: 201,
     failFilesFrom: Number.POSITIVE_INFINITY,
+    currentStatus: 200,
     holdFiles: false,
   };
   const held: (() => void)[] = [];
-  let report: ImportReport = anImport();
   const health = velora.fetch.getMockImplementation();
+  const report = () => imports.latest.report ?? anImport();
 
   function takeFile(address: URL, body: ArrayBuffer) {
     const name = address.searchParams.get('name') ?? '';
     const nextName = address.searchParams.get('nextName');
     sent.push({ name, nextName, size: body.byteLength });
-    const addedCount = report.addedCount + (body.byteLength > 0 ? 1 : 0);
-    report = {
-      ...report,
+    if (sent.length >= settings.failFilesFrom) return answer(500, { message: 'broken' });
+    const addedCount = report().addedCount + (body.byteLength > 0 ? 1 : 0);
+    return imports.keep({
+      ...report(),
       status: nextName === null ? 'finished' : 'running',
-      filesRead: report.filesRead + 1,
+      filesRead: report().filesRead + 1,
       currentFileName: nextName,
       addedCount,
       newestAdded: Array.from({ length: Math.min(addedCount, 5) }, () => ({
@@ -47,49 +106,61 @@ export function fakeImportVelora() {
         distanceKm: 20,
       })),
       ridesInVelora: 38 + addedCount,
-    };
-    return answer(sent.length >= settings.failFilesFrom ? 500 : 200, { import: report });
+    });
+  }
+
+  function start() {
+    if (settings.startStatus !== 201) return answer(settings.startStatus, { message: 'no' });
+    imports.holds(anImport({ status: 'looking', totalFiles: null, ridesInVelora: 38 }));
+    return answer(201, { import: imports.latest.report });
   }
 
   function list(body: { totalFiles: number; folderCount: number; firstName?: string }) {
     found.push(body);
-    report = {
-      ...report,
+    return imports.keep({
+      ...report(),
       status: body.totalFiles === 0 ? 'finished' : 'running',
       totalFiles: body.totalFiles,
       folderCount: body.folderCount,
       currentFileName: body.firstName ?? null,
-    };
-    return answer(200, { import: report });
+    });
+  }
+
+  function read(path: string) {
+    if (settings.currentStatus !== 200) return answer(settings.currentStatus, {});
+    return imports.read(path);
   }
 
   const importing = async (path: string, init?: RequestInit) => {
-    if (path === '/api/health' && health) return health(path, init);
     const address = new URL(path, 'http://velora.test');
-    if (address.pathname === '/api/imports') {
-      report = anImport({ status: 'looking', totalFiles: null, ridesInVelora: 38 });
-      return answer(settings.startStatus, { import: report });
-    }
+    if (address.pathname === '/api/imports') return start();
     if (address.pathname.endsWith('/found')) {
       return list(JSON.parse(init?.body as string) as Parameters<typeof list>[0]);
     }
+    if (!address.pathname.endsWith('/files')) return read(address.pathname);
     if (settings.holdFiles) await new Promise<void>((resolve) => held.push(resolve));
     return takeFile(address, init?.body as ArrayBuffer);
   };
   // `stop` of the plain fake replaces its behaviour, not this implementation.
   let isStopped = false;
-  velora.fetch.mockImplementation((path, init) =>
-    isStopped ? Promise.reject(new TypeError('Failed to fetch')) : importing(path, init),
-  );
+  velora.fetch.mockImplementation((path, init) => {
+    if (isStopped) return Promise.reject(new TypeError('Failed to fetch'));
+    return path === '/api/health' && health ? health(path, init) : importing(path, init);
+  });
 
   return {
     ...velora,
     settings,
     sent,
     found,
+    connections,
+    holds: (held: ImportReport | undefined) => {
+      imports.holds(held);
+    },
     stop: () => (isStopped = true),
     /** Answers the file that is waiting. */
     answerFile: () => held.shift()?.(),
     requests: () => velora.fetch.mock.calls.filter(([path]) => path !== '/api/health'),
+    seenRequests: () => velora.fetch.mock.calls.filter(([path]) => path.endsWith('/seen')),
   };
 }
