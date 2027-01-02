@@ -1,5 +1,10 @@
 import type { Component } from 'vue';
-import { createRouter, type Router, type RouterHistory } from 'vue-router';
+import {
+  createRouter,
+  type RouteLocationNormalized,
+  type Router,
+  type RouterHistory,
+} from 'vue-router';
 import NotReadyPage from './pages/NotReadyPage.vue';
 import RidesPage from './pages/RidesPage.vue';
 import SettingsPage from './pages/SettingsPage.vue';
@@ -19,13 +24,27 @@ const BUILT_PAGES: Partial<Record<string, Component>> = {
   '/settings': SettingsPage,
 };
 
+type PageReady = (to: RouteLocationNormalized) => Promise<void>;
+
+const pageReadyWaits = new WeakMap<Router, PageReady>();
+
+/** The app says when a page has its content, so that there is something to scroll. */
+export const waitBeforeScrolling = (router: Router, pageReady: PageReady) => {
+  pageReadyWaits.set(router, pageReady);
+};
+
 export function createAppRouter(history: RouterHistory): Router {
   const router = createRouter({
     history,
     // AC-11: Back and Forward return to where the page was scrolled. Anything else is left alone.
     // Deprecated for `ScrollRestoration` of vue-router/experimental, which may still change.
     // eslint-disable-next-line @typescript-eslint/no-deprecated
-    scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? false,
+    scrollBehavior: async (to, _from, savedPosition) => {
+      if (!savedPosition) return false;
+      await pageReadyWaits.get(router)?.(to);
+      // Not when the user has gone elsewhere while the page was loading.
+      return router.currentRoute.value === to ? savedPosition : false;
+    },
     routes: [
       ...PAGES.map((page) => ({
         path: page.path,

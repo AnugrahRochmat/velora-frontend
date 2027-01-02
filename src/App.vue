@@ -25,9 +25,9 @@ const importPanel = createImportPanel(check);
 const route = useRoute();
 const router = useRouter();
 useWindowFileDrag();
-useArrivalFocus(router, pageArea);
 
 const rides = createRides(check);
+useArrivalFocus(router, pageArea, rides.whenSettled);
 // AC-12: when this tab's import ends, however it ends, the list is asked for again.
 watch(importPanel.isSending, (isSending) => {
   if (!isSending) void rides.update();

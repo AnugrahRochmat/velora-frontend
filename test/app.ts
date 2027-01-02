@@ -9,13 +9,16 @@ interface Options {
   velora?: Pick<ReturnType<typeof fakeVelora>, 'fetch'>;
   /** A made-up page, for behaviour that no real page shows yet. */
   extraRoute?: RouteRecordRaw;
+  /** The address before this one in the history, as it is still there after a reload. */
+  earlier?: string;
 }
 
 /** Opens Velora at an address, as typing it or reloading does. */
-export async function openVelora(address: string, { velora, extraRoute }: Options = {}) {
+export async function openVelora(address: string, { velora, extraRoute, earlier }: Options = {}) {
   if (!velora) fakeVelora();
   const router = createAppRouter(createMemoryHistory());
   if (extraRoute) router.addRoute(extraRoute);
+  if (earlier) await router.push(earlier);
   await router.push(address);
   const app = mount(App, { attachTo: document.body, global: { plugins: [router] } });
   await flushPromises();
