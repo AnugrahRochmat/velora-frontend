@@ -11,8 +11,10 @@ import SegmentedChoice from '../SegmentedChoice.vue';
 defineProps<{ filters: RideFilters; matching: number }>();
 const emit = defineEmits<{ change: [filters: Partial<RideFilters>] }>();
 
-const distance = useTemplateRef<{ focusFirst: () => void }>('distance');
-defineExpose({ focusDistanceAny: () => distance.value?.focusFirst() });
+const distance = useTemplateRef<{ focusFirst: (options?: FocusOptions) => void }>('distance');
+defineExpose({
+  focusDistanceAny: (options?: FocusOptions) => distance.value?.focusFirst(options),
+});
 </script>
 
 <!-- AC-8: a choice applies at once, and the count is announced when it changes. -->
