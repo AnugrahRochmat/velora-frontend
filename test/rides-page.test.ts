@@ -40,6 +40,7 @@ describe('the list (AC-1, AC-2)', () => {
 
     expect(texts('thead th[scope="col"]')).toEqual([
       'Ride',
+      'Profile',
       'Distance',
       'Time',
       'Speed',
@@ -59,8 +60,17 @@ describe('the list (AC-1, AC-2)', () => {
       .findAll('tbody tr')
       .map((row) => row.findAll('th, td').map((cell) => cell.text()));
     expect(rows).toEqual([
-      ['Sat 21 NovMorning', '42.3 km', '1:38:20', '25.8 km/h', '145 bpm', '81 rpm', '310 m'],
-      ['Wed 3 JunLate afternoon', '25.0 km', '49:58', '25.8 km/h', '145 bpm', '81 rpm', '310 m'],
+      ['Sat 21 NovMorning', '', '42.3 km', '1:38:20', '25.8 km/h', '145 bpm', '81 rpm', '310 m'],
+      [
+        'Wed 3 JunLate afternoon',
+        '',
+        '25.0 km',
+        '49:58',
+        '25.8 km/h',
+        '145 bpm',
+        '81 rpm',
+        '310 m',
+      ],
     ]);
     expect(app.findAll('tbody th[scope="row"]')).toHaveLength(2);
   });
@@ -75,7 +85,27 @@ describe('the list (AC-1, AC-2)', () => {
       }),
     ]);
 
-    expect(texts('tbody td').slice(2)).toEqual(Array<string>(4).fill('not recorded'));
+    expect(texts('tbody td').slice(3)).toEqual(Array<string>(4).fill('not recorded'));
+  });
+
+  it('draws each ride’s shape, hidden from screen readers (AC-4)', async () => {
+    const { app } = await open(TWO_RIDES);
+
+    const drawings = app.findAll('tbody td svg');
+    expect(drawings).toHaveLength(2);
+    expect(drawings.map((drawing) => drawing.attributes('aria-hidden'))).toEqual(['true', 'true']);
+    // 42.3 km is 80.4 px wide and 25 km is 47.5 px: one scale for all rides.
+    expect(drawings.map((drawing) => drawing.get('path').attributes('d'))).toEqual([
+      'M0 33 L0 30 L80.4 15.5 L80.4 33 Z',
+      'M0 33 L0 30 L47.5 15.5 L47.5 33 Z',
+    ]);
+  });
+
+  it('says "not recorded" and draws nothing without elevation readings (AC-3)', async () => {
+    const { app } = await open([aRide({ shape: null })]);
+
+    expect(app.get('tbody td').text()).toBe('not recorded');
+    expect(app.find('tbody svg').exists()).toBe(false);
   });
 
   it('says above the list how many rides there are and since when (AC-5)', async () => {

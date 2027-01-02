@@ -11,6 +11,13 @@ export function aRide(changes: Partial<Ride> = {}): Ride {
     averageHeartRateBpm: 145,
     averageCadenceRpm: 81,
     climbingM: 310,
+    shape: {
+      reliefM: 60,
+      points: [
+        { distanceShare: 0, aboveLowestM: 0 },
+        { distanceShare: 1, aboveLowestM: 60 },
+      ],
+    },
     ...changes,
   };
 }

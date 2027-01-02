@@ -13,6 +13,7 @@ describe('a row (AC-2)', () => {
       id: 1,
       date: 'Sat 21 Nov',
       timeOfDay: 'Morning',
+      profile: 'M0 33 L0 30 L80.4 15.5 L80.4 33 Z',
       distance: { number: '42.3', unit: 'km' },
       time: { number: '1:38:20' },
       speed: { number: '25.8', unit: 'km/h' },
