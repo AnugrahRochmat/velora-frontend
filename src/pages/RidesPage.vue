@@ -3,7 +3,7 @@ import { computed, inject } from 'vue';
 import PageContent from '../components/PageContent.vue';
 import PageHeader from '../components/PageHeader.vue';
 import NoRides from '../components/rides/NoRides.vue';
-import RidesTable from '../components/rides/RidesTable.vue';
+import RideList from '../components/rides/RideList.vue';
 import { ridesSentence } from '../logic/ride-list';
 import { RIDES } from '../state/rides';
 
@@ -20,7 +20,7 @@ const sentence = computed(() => {
   <PageHeader text="Rides" :sentence="sentence" />
   <PageContent :source="rides" loading-text="Loading your rides" placeholders="rides">
     <template #default="{ content }">
-      <RidesTable v-if="content.length" :rides="content" />
+      <RideList v-if="content.length" :rides="content" />
       <NoRides v-else />
     </template>
   </PageContent>

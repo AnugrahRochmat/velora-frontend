@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
 import type { Ride } from '../../contract';
-import { rideRow } from '../../logic/ride-list';
+import { rideRow, type Sort, type SortColumn } from '../../logic/ride-list';
 import { NOT_RECORDED } from '../../logic/ride-values';
 import RideShape from './RideShape.vue';
 import { useScrollsSideways } from './scrolls-sideways';
+import SortHeading from './SortHeading.vue';
 
-const props = defineProps<{ rides: Ride[] }>();
+const props = defineProps<{ rides: Ride[]; sort: Sort }>();
+const emit = defineEmits<{ sort: [column: SortColumn] }>();
 
 const COLUMNS = [
   { key: 'distance', heading: 'Distance' },
@@ -21,6 +23,9 @@ const rows = computed(() => {
   const now = new Date();
   return props.rides.map((ride) => rideRow(ride, now));
 });
+
+const directionOf = (column: SortColumn) =>
+  props.sort.column === column ? props.sort.direction : undefined;
 
 const box = useTemplateRef<HTMLElement>('box');
 const isScrolling = useScrollsSideways(box);
@@ -38,11 +43,22 @@ const isScrolling = useScrollsSideways(box);
     <table>
       <thead>
         <tr>
-          <th scope="col" class="ride">Ride</th>
-          <th scope="col" class="profile">Profile</th>
-          <th v-for="column in COLUMNS" :key="column.key" scope="col" :class="column.key">
-            {{ column.heading }}
-          </th>
+          <SortHeading
+            class="ride"
+            name="Ride"
+            :direction="directionOf('date')"
+            @select="emit('sort', 'date')"
+          />
+          <th scope="col" class="profile"><span>Profile</span></th>
+          <SortHeading
+            v-for="column in COLUMNS"
+            :key="column.key"
+            :class="column.key"
+            :name="column.heading"
+            :direction="directionOf(column.key)"
+            arrow-first
+            @select="emit('sort', column.key)"
+          />
         </tr>
       </thead>
       <tbody>
@@ -69,9 +85,12 @@ const isScrolling = useScrollsSideways(box);
 </template>
 
 <style scoped>
+/* The room above keeps the box from cutting off the focus ring of a heading. */
 .box {
   align-self: stretch;
   overflow-x: auto;
+  margin-top: calc(-1 * var(--space-2));
+  padding-top: var(--space-2);
 }
 
 /* The sizes are those of the drawn Rides screen. */

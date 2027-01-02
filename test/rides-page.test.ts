@@ -35,10 +35,11 @@ const TWO_RIDES = [
 ];
 
 describe('the list (AC-1, AC-2)', () => {
-  it('has the drawn columns, with plain headings', async () => {
-    const { app, texts } = await open(TWO_RIDES);
+  it('has the drawn columns, and no links yet', async () => {
+    const { app } = await open(TWO_RIDES);
 
-    expect(texts('thead th[scope="col"]')).toEqual([
+    const names = app.findAll('thead th[scope="col"]').map((th) => th.get('span').text());
+    expect(names).toEqual([
       'Ride',
       'Profile',
       'Distance',
@@ -48,12 +49,10 @@ describe('the list (AC-1, AC-2)', () => {
       'Cadence',
       'Climbing',
     ]);
-    expect(app.find('thead button').exists()).toBe(false);
-    expect(app.find('thead [aria-sort]').exists()).toBe(false);
     expect(app.find('tbody a').exists()).toBe(false);
   });
 
-  it('shows one row per ride, in the order Velora sends, newest first', async () => {
+  it('shows one row per ride, newest first', async () => {
     const { app } = await open(TWO_RIDES);
 
     const rows = app
