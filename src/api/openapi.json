@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Velora API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "components": {
     "schemas": {
@@ -170,7 +170,8 @@
           "averageSpeedKmh",
           "averageHeartRateBpm",
           "averageCadenceRpm",
-          "climbingM"
+          "climbingM",
+          "shape"
         ],
         "properties": {
           "id": {
@@ -232,6 +233,51 @@
               }
             ],
             "description": "Total ascent. null: not recorded."
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "reliefM",
+                  "points"
+                ],
+                "properties": {
+                  "reliefM": {
+                    "type": "number",
+                    "description": "Highest minus lowest point. One decimal."
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "distanceShare",
+                        "aboveLowestM"
+                      ],
+                      "properties": {
+                        "distanceShare": {
+                          "type": "number",
+                          "description": "How far along the ride, from 0 to 1. Three decimals."
+                        },
+                        "aboveLowestM": {
+                          "type": "number",
+                          "description": "Height above the lowest point. One decimal."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "description": "In order along the ride, from share 0 to share 1.",
+                    "minItems": 2
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Elevation along the distance. null: the ride has no elevation readings."
           }
         },
         "additionalProperties": false

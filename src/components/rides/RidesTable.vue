@@ -3,6 +3,7 @@ import { computed, useTemplateRef } from 'vue';
 import type { Ride } from '../../contract';
 import { rideRow } from '../../logic/ride-list';
 import { NOT_RECORDED } from '../../logic/ride-values';
+import RideShape from './RideShape.vue';
 import { useScrollsSideways } from './scrolls-sideways';
 
 const props = defineProps<{ rides: Ride[] }>();
@@ -38,7 +39,10 @@ const isScrolling = useScrollsSideways(box);
       <thead>
         <tr>
           <th scope="col" class="ride">Ride</th>
-          <th v-for="column in COLUMNS" :key="column.key" scope="col">{{ column.heading }}</th>
+          <th scope="col" class="profile">Profile</th>
+          <th v-for="column in COLUMNS" :key="column.key" scope="col" :class="column.key">
+            {{ column.heading }}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -47,6 +51,10 @@ const isScrolling = useScrollsSideways(box);
             <span class="date">{{ row.date }}</span>
             <span class="detail">{{ row.timeOfDay }}</span>
           </th>
+          <td class="profile">
+            <RideShape v-if="row.profile" :path="row.profile" />
+            <span v-else class="detail">{{ NOT_RECORDED }}</span>
+          </td>
           <td v-for="column in COLUMNS" :key="column.key" :class="column.key">
             <template v-if="row[column.key]">
               {{ row[column.key]?.number }}
@@ -96,9 +104,36 @@ tbody td {
 }
 
 thead th.ride,
-tbody th.ride {
-  width: 19%;
+tbody th.ride,
+thead th.profile,
+tbody td.profile {
   text-align: left;
+}
+
+/* The drawn column widths. */
+thead th.ride {
+  width: 19%;
+}
+
+thead th.profile {
+  width: 15%;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+thead th.distance,
+thead th.heartRate {
+  width: 12%;
+}
+
+thead th.time,
+thead th.speed {
+  width: 11%;
+}
+
+thead th.cadence,
+thead th.climbing {
+  width: 10%;
 }
 
 tbody tr:last-child > * {
@@ -121,7 +156,7 @@ tbody tr:hover > * {
   color: var(--ink-2);
 }
 
-.distance {
+tbody td.distance {
   font-weight: 600;
 }
 </style>

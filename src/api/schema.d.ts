@@ -264,6 +264,18 @@ export interface components {
             averageCadenceRpm: number | null;
             /** @description Total ascent. null: not recorded. */
             climbingM: number | null;
+            /** @description Elevation along the distance. null: the ride has no elevation readings. */
+            shape: {
+                /** @description Highest minus lowest point. One decimal. */
+                reliefM: number;
+                /** @description In order along the ride, from share 0 to share 1. */
+                points: {
+                    /** @description How far along the ride, from 0 to 1. Three decimals. */
+                    distanceShare: number;
+                    /** @description Height above the lowest point. One decimal. */
+                    aboveLowestM: number;
+                }[];
+            } | null;
         };
     };
     responses: never;

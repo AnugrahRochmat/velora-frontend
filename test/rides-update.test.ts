@@ -145,6 +145,6 @@ describe('the list and the import panel (AC-2)', () => {
     await opened.choose(file('a.fit'));
 
     expect(opened.panel().text()).toContain('22.5 km');
-    expect(opened.app.get('main tbody td').text()).toBe('22.5 km');
+    expect(opened.app.get('main tbody td.distance').text()).toBe('22.5 km');
   });
 });

@@ -10,7 +10,7 @@ defineProps<{ text: string; sentence?: string }>();
   <div class="page-header">
     <div class="titles">
       <PageHeading :text="text" />
-      <p v-if="sentence" class="quiet">{{ sentence }}</p>
+      <p v-if="sentence" class="sentence quiet">{{ sentence }}</p>
     </div>
     <ImportButton />
   </div>
@@ -33,7 +33,10 @@ defineProps<{ text: string; sentence?: string }>();
   gap: var(--space-2);
 }
 
-p {
+/* The size and line height of the drawn Rides screen; the design system has no step for it. */
+.sentence {
   max-width: 62ch;
+  font-size: 19px;
+  line-height: 1.45;
 }
 </style>

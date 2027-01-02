@@ -1,5 +1,6 @@
 /** What the ride list shows of the saved rides. */
 import type { Ride } from '../contract';
+import { shapePath } from './ride-shape';
 import { dateParts, oneDecimal, rideDate, ridingTime, timeOfDay } from './ride-values';
 
 export interface ShownValue {
@@ -18,6 +19,7 @@ export function rideRow(ride: Ride, now: Date, timeZone?: string) {
     id: ride.id,
     date: rideDate(ride.startedAt, now, timeZone),
     timeOfDay: timeOfDay(ride.startedAt, timeZone),
+    profile: shapePath(ride.distanceKm, ride.shape),
     distance: shown(oneDecimal(ride.distanceKm), 'km'),
     time: shown(ridingTime(ride.ridingSeconds)),
     speed: recorded(ride.averageSpeedKmh, 'km/h', oneDecimal),
