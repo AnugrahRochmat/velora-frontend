@@ -10,7 +10,9 @@ defineProps<{
 const emit = defineEmits<{ choose: [value: T] }>();
 
 const group = useTemplateRef<HTMLElement>('group');
-defineExpose({ focusFirst: () => group.value?.querySelector('button')?.focus() });
+defineExpose({
+  focusFirst: (options?: FocusOptions) => group.value?.querySelector('button')?.focus(options),
+});
 </script>
 
 <!-- One of a few choices, which applies at once. -->

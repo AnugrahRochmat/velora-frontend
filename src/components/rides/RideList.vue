@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, ref, useTemplateRef } from 'vue';
+import { computed, inject, nextTick, ref, useTemplateRef, watch } from 'vue';
 import type { Ride } from '../../contract';
 import {
   ANY_FILTERS,
+  DEFAULT_VIEW,
   filterRides,
   moreRowsLabel,
   nextSort,
@@ -12,6 +13,7 @@ import {
   type ListView,
 } from '../../logic/ride-list';
 import { RIDES } from '../../state/rides';
+import { useKeptFocus } from './keeps-focus';
 import NothingMatches from './NothingMatches.vue';
 import RideFilters from './RideFilters.vue';
 import RidesTable from './RidesTable.vue';
@@ -35,8 +37,14 @@ function change(changes: Partial<ListView>) {
   held?.changeView(changes);
 }
 
-const filterBar = useTemplateRef<{ focusDistanceAny: () => void }>('filterBar');
-const table = useTemplateRef<{ focusDate: (row: number) => void }>('table');
+// So that the same words are announced again after "See your rides".
+watch(view, (current) => {
+  if (current === DEFAULT_VIEW) announcement.value = '';
+});
+
+const filterBar = useTemplateRef<InstanceType<typeof RideFilters>>('filterBar');
+const table = useTemplateRef<InstanceType<typeof RidesTable>>('table');
+useKeptFocus(() => props.rides, { list: useTemplateRef('list'), table, filterBar });
 
 /** AC-9: keeps the sort. The button goes away, so focus moves to the first filter. */
 function clearFilters() {
@@ -56,7 +64,7 @@ async function showMore() {
 </script>
 
 <template>
-  <div class="list">
+  <div ref="list" class="list">
     <RideFilters
       ref="filterBar"
       :filters="view.filters"

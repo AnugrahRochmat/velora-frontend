@@ -31,9 +31,12 @@ const directionOf = (column: SortColumn) =>
 
 const box = useTemplateRef<HTMLElement>('box');
 const isScrolling = useScrollsSideways(box);
+const dates = () => [...(box.value?.querySelectorAll<HTMLElement>('a.date') ?? [])];
 
 defineExpose({
-  focusDate: (row: number) => box.value?.querySelectorAll<HTMLElement>('a.date')[row]?.focus(),
+  focusDate: (row: number, options?: FocusOptions) => dates()[row]?.focus(options),
+  /** -1 for anything that is not a ride's date. */
+  rowOfDate: (element: Element) => dates().findIndex((date) => date === element),
 });
 </script>
 

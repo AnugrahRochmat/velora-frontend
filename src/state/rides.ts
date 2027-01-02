@@ -32,6 +32,10 @@ export function createRides(checkRunning: () => Promise<boolean>) {
     ...content,
     whenSettled,
     view: shallowReadonly(view),
+    /** AC-12: "See your rides" shows the list as it first is. */
+    startOver: () => {
+      view.value = DEFAULT_VIEW;
+    },
     changeView: (changes: Partial<ListView>) => {
       view.value = { ...view.value, ...changes };
     },

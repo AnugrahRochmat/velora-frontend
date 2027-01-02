@@ -50,6 +50,7 @@ watch(
 
 async function seeRides() {
   importPanel.close();
+  rides.startOver();
   // Opening Rides asks for the list by itself; when it is already open, ask here.
   if (route.path === '/rides') void rides.update();
   else await router.push('/rides');
