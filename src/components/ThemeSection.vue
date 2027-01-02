@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useThemeChoice, type ThemeChoice } from '../state/theme';
+import SegmentedChoice from './SegmentedChoice.vue';
 
 const CHOICES: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'System' },
@@ -18,17 +19,7 @@ const { choice, choose } = useThemeChoice();
       <p>System follows your computer’s light or dark setting.</p>
     </div>
     <div class="control">
-      <div class="choices" role="group" aria-label="Theme">
-        <button
-          v-for="option in CHOICES"
-          :key="option.value"
-          type="button"
-          :aria-pressed="choice === option.value"
-          @click="choose(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      </div>
+      <SegmentedChoice label="Theme" :choices="CHOICES" :selected="choice" @choose="choose" />
     </div>
   </section>
 </template>
@@ -69,33 +60,5 @@ p {
 .control {
   flex: 2 1 440px;
   min-width: 0;
-}
-
-.choices {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-m);
-  background: var(--sunk);
-}
-
-button {
-  min-height: 40px;
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: 7px;
-  font: inherit;
-  font-size: var(--text-small);
-  font-weight: 500;
-  color: var(--ink);
-  background: transparent;
-  cursor: pointer;
-}
-
-/* The outline, not only the fill, marks the choice in use. */
-button[aria-pressed='true'] {
-  background: var(--surface);
-  box-shadow: 0 0 0 var(--border) var(--field);
 }
 </style>
