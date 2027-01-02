@@ -85,6 +85,8 @@ export function fakeImportVelora() {
     currentStatus: 200,
     holdFiles: false,
     holdStart: false,
+    /** The distance of each ride an import reports as added. */
+    addedDistanceKm: 20,
     /** Answers every upload with "too large". */
     refuseUploads: false,
     holdFound: false,
@@ -95,7 +97,8 @@ export function fakeImportVelora() {
   const hasEnded = () => ['finished', 'stopped'].includes(report().status);
   const notSent: unknown[] = [];
   const held: (() => void)[] = [];
-  const health = velora.fetch.getMockImplementation();
+  /** The fake that knows whether Velora runs, and holds the rides. */
+  const plain = velora.fetch.getMockImplementation();
   const report = () => imports.latest.report ?? anImport();
 
   function takeFile(address: URL, body: ArrayBuffer) {
@@ -113,7 +116,7 @@ export function fakeImportVelora() {
       addedCount,
       newestAdded: Array.from({ length: Math.min(addedCount, 5) }, () => ({
         startedAt: '2020-01-01T06:00:00Z',
-        distanceKm: 20,
+        distanceKm: settings.addedDistanceKm,
       })),
       ridesInVelora: 38 + addedCount,
     });
@@ -193,7 +196,8 @@ export function fakeImportVelora() {
   let isStopped = false;
   velora.fetch.mockImplementation((path, init) => {
     if (isStopped) return Promise.reject(new TypeError('Failed to fetch'));
-    return path === '/api/health' && health ? health(path, init) : importing(path, init);
+    const isPlain = path === '/api/health' || path === '/api/rides';
+    return isPlain && plain ? plain(path, init) : importing(path, init);
   });
 
   return {
@@ -212,7 +216,9 @@ export function fakeImportVelora() {
     stopRequests: () => velora.fetch.mock.calls.filter(([path]) => path.endsWith('/stop')),
     /** Answers the start, the list or the file that is waiting. */
     answerFile: () => held.shift()?.(),
-    requests: () => velora.fetch.mock.calls.filter(([path]) => path !== '/api/health'),
+    /** The requests about imports. */
+    requests: () =>
+      velora.fetch.mock.calls.filter(([path]) => path !== '/api/health' && path !== '/api/rides'),
     seenRequests: () => velora.fetch.mock.calls.filter(([path]) => path.endsWith('/seen')),
   };
 }

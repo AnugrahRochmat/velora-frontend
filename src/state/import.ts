@@ -1,6 +1,7 @@
 /** This tab's import: sends what was picked, one file at a time. */
 import { readonly, ref, type ShallowRef } from 'vue';
-import { holdConnection, RefusedRequest, startImport, stopImport } from '../api/imports';
+import { holdConnection, startImport, stopImport } from '../api/imports';
+import { RefusedRequest } from '../api/refused-request';
 import { runOf, type ImportReport, type ImportRun } from '../logic/import-result';
 import type { PickedFiles } from './dropped-files';
 import { sendFiles } from './send-files';

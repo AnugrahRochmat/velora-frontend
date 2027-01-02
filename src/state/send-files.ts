@@ -1,5 +1,6 @@
 /** Sends what was picked to a started import, one file at a time. */
-import { RefusedRequest, reportFileNotSent, reportFoundFiles, sendFile } from '../api/imports';
+import { reportFileNotSent, reportFoundFiles, sendFile } from '../api/imports';
+import { RefusedRequest } from '../api/refused-request';
 import { contentOf, type PickedFile, type PickedFiles } from './dropped-files';
 
 interface Names {

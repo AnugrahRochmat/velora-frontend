@@ -1,8 +1,10 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, inject } from 'vue';
 import PageContent from '../src/components/PageContent.vue';
 import PageHeading from '../src/components/PageHeading.vue';
+import { createPageContent } from '../src/state/page-content';
+import { CHECK_RUNNING } from '../src/state/running';
 import { openVelora } from './app';
 import { fakeVelora } from './velora';
 
@@ -27,14 +29,19 @@ async function wait(milliseconds: number) {
 /** Opens a made-up page whose load the test answers, as a real page would do with its own. */
 async function open(load: () => Promise<string>) {
   const velora = fakeVelora();
-  const component = defineComponent(() => () => [
-    h(PageHeading, { text: 'Rides' }),
-    h(
-      PageContent,
-      { load, loadingText: 'Loading your rides' },
-      { default: ({ content }: { content: unknown }) => h('p', String(content)) },
-    ),
-  ]);
+  const component = defineComponent(() => {
+    const checkRunning = inject(CHECK_RUNNING);
+    if (!checkRunning) throw new Error('The made-up page only works inside the app.');
+    const source = createPageContent(load, checkRunning);
+    return () => [
+      h(PageHeading, { text: 'Rides' }),
+      h(
+        PageContent,
+        { source, loadingText: 'Loading your rides' },
+        { default: ({ content }: { content: unknown }) => h('p', String(content)) },
+      ),
+    ];
+  });
   const opened = await openVelora('/made-up', {
     velora,
     extraRoute: { path: '/made-up', component },

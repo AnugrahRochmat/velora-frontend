@@ -37,10 +37,10 @@ npm ci
 | ------------------------------- | ------------------------------------------------------------- |
 | `src/pages.ts`, `src/router.ts` | The list of pages that the menu, addresses and tab titles use |
 | `src/components/`, `src/pages/` | Screens and components                                        |
-| `src/state/`                    | State: the theme choice, the running check, page loading      |
+| `src/state/`                    | State: theme, running check, import, page loading, ride list  |
 | `src/logic/`                    | Rules as plain functions                                      |
 | `src/contract.ts`               | Types of the contract that more than one layer needs          |
 | `src/api/`                      | Backend calls, the contract copy and its types                |
 | `src/styles/`, `src/config.ts`  | Design tokens (a copy) and base styles; fixed numbers         |
 
-A page that loads content puts it inside `PageContent`, which shows the loading and load-failed states. The lint tool forbids imports across these layers.
+A page that loads content puts it inside `PageContent`, which shows the loading and load-failed states, and gives it a source from `createPageContent`. The lint tool forbids imports across these layers.
