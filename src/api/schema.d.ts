@@ -195,6 +195,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every saved ride, newest first
+         * @description Numbers are as shown, halves rounded up.
+         */
+        get: operations["listRides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -226,6 +246,24 @@ export interface components {
         };
         Error: {
             message: string;
+        };
+        Ride: {
+            /** @description Identifies the ride, for its page address. */
+            id: number;
+            /** Format: date-time */
+            startedAt: string;
+            /** @description One decimal. */
+            distanceKm: number;
+            /** @description Without paused stops. */
+            ridingSeconds: number;
+            /** @description One decimal. null: not recorded. */
+            averageSpeedKmh: number | null;
+            /** @description Average. null: not recorded. */
+            averageHeartRateBpm: number | null;
+            /** @description Average. null: not recorded. */
+            averageCadenceRpm: number | null;
+            /** @description Total ascent. null: not recorded. */
+            climbingM: number | null;
         };
     };
     responses: never;
@@ -631,6 +669,37 @@ export interface operations {
             };
             /** @description The file is larger than 50 MB. */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rides; an empty list when there are none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        rides: components["schemas"]["Ride"][];
+                    };
+                };
+            };
+            /** @description Something went wrong in Velora. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
