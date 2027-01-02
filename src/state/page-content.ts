@@ -1,4 +1,4 @@
-import { shallowRef } from 'vue';
+import { shallowReadonly, shallowRef } from 'vue';
 import { LOAD_TIMEOUT_MS } from '../config';
 
 export type PageContentState<T> =
@@ -17,22 +17,33 @@ function within<T>(milliseconds: number, work: Promise<T>): Promise<T> {
   });
 }
 
-/** Loads what one page shows, once at the start and again on each retry. */
-export function usePageContent<T>(load: () => Promise<T>, checkRunning: () => Promise<boolean>) {
-  const state = shallowRef<PageContentState<T>>({ status: 'loading' });
+export type PageContentSource<T> = ReturnType<typeof createPageContent<T>>;
 
-  async function show() {
-    state.value = { status: 'loading' };
+/** What one page shows, and the asking for it. */
+export function createPageContent<T>(load: () => Promise<T>, checkRunning: () => Promise<boolean>) {
+  const state = shallowRef<PageContentState<T>>({ status: 'loading' });
+  /** Which ask still counts: only the newest answer is shown. */
+  let latest = 0;
+
+  /** Asks again. What is on screen stays until the answer takes its place. */
+  async function update() {
+    const own = (latest += 1);
     try {
-      state.value = { status: 'loaded', content: await within(LOAD_TIMEOUT_MS, load()) };
+      const content = await within(LOAD_TIMEOUT_MS, load());
+      if (own === latest) state.value = { status: 'loaded', content };
     } catch (error) {
       console.error(error);
       // AC-14: "failed" is only for a running Velora. Otherwise the not-running screen takes
       // the page's place, and the page stays as it is until then.
-      if (await checkRunning()) state.value = { status: 'failed' };
+      if ((await checkRunning()) && own === latest) state.value = { status: 'failed' };
     }
   }
 
-  void show();
-  return { state, retry: show };
+  /** Asks with the placeholders showing. */
+  function show() {
+    state.value = { status: 'loading' };
+    return update();
+  }
+
+  return { state: shallowReadonly(state), show, update };
 }

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Velora API",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "components": {
     "schemas": {
@@ -156,6 +156,82 @@
         "properties": {
           "message": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Ride": {
+        "type": "object",
+        "required": [
+          "id",
+          "startedAt",
+          "distanceKm",
+          "ridingSeconds",
+          "averageSpeedKmh",
+          "averageHeartRateBpm",
+          "averageCadenceRpm",
+          "climbingM"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifies the ride, for its page address."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "distanceKm": {
+            "type": "number",
+            "description": "One decimal."
+          },
+          "ridingSeconds": {
+            "type": "integer",
+            "description": "Without paused stops."
+          },
+          "averageSpeedKmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One decimal. null: not recorded."
+          },
+          "averageHeartRateBpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Average. null: not recorded."
+          },
+          "averageCadenceRpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Average. null: not recorded."
+          },
+          "climbingM": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total ascent. null: not recorded."
           }
         },
         "additionalProperties": false
@@ -764,6 +840,48 @@
           },
           "413": {
             "description": "The file is larger than 50 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rides": {
+      "get": {
+        "operationId": "listRides",
+        "summary": "Every saved ride, newest first",
+        "description": "Numbers are as shown, halves rounded up.",
+        "responses": {
+          "200": {
+            "description": "The rides; an empty list when there are none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "rides"
+                  ],
+                  "properties": {
+                    "rides": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Ride"
+                      }
+                    }
+                  },
+                  "description": "The rides; an empty list when there are none.",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong in Velora.",
             "content": {
               "application/json": {
                 "schema": {

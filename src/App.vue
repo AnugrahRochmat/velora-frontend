@@ -8,6 +8,7 @@ import { FOCUS_PAGE_HEADING } from './components/page-heading-focus';
 import SideMenu from './components/SideMenu.vue';
 import { NARROW_WINDOW_QUERY } from './config';
 import { createImportPanel, IMPORT_PANEL } from './state/import-panel';
+import { createRides, RIDES } from './state/rides';
 import { CHECK_RUNNING, useRunningCheck } from './state/running';
 
 const { isRunning, check, retry } = useRunningCheck();
@@ -23,6 +24,12 @@ const importPanel = createImportPanel(check);
 const route = useRoute();
 const router = useRouter();
 useWindowFileDrag();
+
+const rides = createRides(check);
+// AC-12: when this tab's import ends, however it ends, the list is asked for again.
+watch(importPanel.isSending, (isSending) => {
+  if (!isSending) void rides.update();
+});
 
 // The panel has no address, so a change of page closes it.
 watch(() => route.path, importPanel.close);
@@ -41,7 +48,9 @@ watch(
 
 async function seeRides() {
   importPanel.close();
-  await router.push('/rides');
+  // Opening Rides asks for the list by itself; when it is already open, ask here.
+  if (route.path === '/rides') void rides.update();
+  else await router.push('/rides');
   await focusPageHeading();
 }
 
@@ -59,6 +68,7 @@ watch(isRunning, async (isBack) => {
 
 provide(CHECK_RUNNING, check);
 provide(IMPORT_PANEL, importPanel);
+provide(RIDES, rides);
 provide(FOCUS_PAGE_HEADING, focusPageHeading);
 </script>
 

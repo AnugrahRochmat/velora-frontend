@@ -1,6 +1,7 @@
 import type { Component } from 'vue';
 import { createRouter, type Router, type RouterHistory } from 'vue-router';
 import NotReadyPage from './pages/NotReadyPage.vue';
+import RidesPage from './pages/RidesPage.vue';
 import SettingsPage from './pages/SettingsPage.vue';
 import { PAGES, START_PATH } from './pages';
 
@@ -12,6 +13,7 @@ declare module 'vue-router' {
 
 /** A page that is not listed here shows "not ready yet". All are bundled together. */
 const BUILT_PAGES: Partial<Record<string, Component>> = {
+  '/rides': RidesPage,
   '/settings': SettingsPage,
 };
 

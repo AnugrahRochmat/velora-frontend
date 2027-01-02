@@ -4,7 +4,7 @@ import { openVelora } from './app';
 
 enableAutoUnmount(afterEach);
 
-const NOT_READY = ['Home', 'Rides', 'Records', 'Fitness', 'Trends', 'Zones'];
+const NOT_READY = ['Home', 'Records', 'Fitness', 'Trends', 'Zones'];
 
 describe('a page that is not built (AC-15)', () => {
   it.each(NOT_READY)(

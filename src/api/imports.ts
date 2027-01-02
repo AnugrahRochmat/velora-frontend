@@ -1,4 +1,5 @@
 import type { ImportReport } from '../contract';
+import { RefusedRequest } from './refused-request';
 import type { operations, paths } from './schema';
 
 type FoundFiles = operations['reportFoundFiles']['requestBody']['content']['application/json'];
@@ -7,16 +8,6 @@ type FileNotSent = operations['reportFileNotSent']['requestBody']['content']['ap
 
 const IMPORTS_PATH = '/api/imports' satisfies keyof paths;
 const CURRENT_PATH = '/api/imports/current' satisfies keyof paths;
-
-/** Velora answered, but not with what was asked for. */
-export class RefusedRequest extends Error {
-  readonly status: number;
-
-  constructor(path: string, status: number) {
-    super(`${path} answered ${String(status)}`);
-    this.status = status;
-  }
-}
 
 /** Sends one request about an import. Fails when Velora does not answer with what was asked. */
 async function ask<T = ImportReport>(path: string, init?: RequestInit): Promise<T> {
