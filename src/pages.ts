@@ -33,3 +33,8 @@ export const PAGES: Page[] = MENU_GROUPS.flatMap((group) => group.pages);
 
 /** Where Velora opens: Rides until Home is built. */
 export const START_PATH = '/rides';
+
+/** A single ride's page is not in the menu; the menu marks Rides while it is open (AC-10). */
+export const RIDE_PAGE = { name: 'Ride', path: '/rides/:id(\\d+)', menuPath: '/rides' };
+
+export const ridePath = (id: number) => `/rides/${String(id)}`;

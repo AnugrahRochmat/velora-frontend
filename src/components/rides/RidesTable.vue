@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
+import { RouterLink } from 'vue-router';
 import type { Ride } from '../../contract';
 import { rideRow, type Sort, type SortColumn } from '../../logic/ride-list';
 import { NOT_RECORDED } from '../../logic/ride-values';
+import { ridePath } from '../../pages';
 import RideShape from './RideShape.vue';
 import { useScrollsSideways } from './scrolls-sideways';
 import SortHeading from './SortHeading.vue';
@@ -29,6 +31,10 @@ const directionOf = (column: SortColumn) =>
 
 const box = useTemplateRef<HTMLElement>('box');
 const isScrolling = useScrollsSideways(box);
+
+defineExpose({
+  focusDate: (row: number) => box.value?.querySelectorAll<HTMLElement>('a.date')[row]?.focus(),
+});
 </script>
 
 <!-- In a narrow window the table scrolls in this box, which then takes focus for the keyboard. -->
@@ -64,7 +70,14 @@ const isScrolling = useScrollsSideways(box);
       <tbody>
         <tr v-for="row in rows" :key="row.id">
           <th scope="row" class="ride">
-            <span class="date">{{ row.date }}</span>
+            <RouterLink
+              class="date"
+              :to="ridePath(row.id)"
+              :aria-label="row.linkName"
+              :data-ride-id="row.id"
+            >
+              {{ row.date }}
+            </RouterLink>
             <span class="detail">{{ row.timeOfDay }}</span>
           </th>
           <td class="profile">
@@ -167,6 +180,12 @@ tbody tr:hover > * {
   display: block;
   font-weight: 600;
   line-height: 1.3;
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.date:hover {
+  color: var(--ink);
 }
 
 .detail {

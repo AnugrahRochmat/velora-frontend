@@ -43,15 +43,20 @@ describe('Settings', () => {
 });
 
 describe('addresses (AC-6)', () => {
-  it.each(['/', '/nothing-here', '/abc.def', '/rides/12', '/index.html'])(
-    '%s opens Rides',
-    async (address) => {
-      const { router, heading } = await openVelora(address);
+  it.each([
+    '/',
+    '/nothing-here',
+    '/abc.def',
+    '/index.html',
+    '/rides/abc',
+    '/rides/-5',
+    '/rides/1.5',
+  ])('%s opens Rides', async (address) => {
+    const { router, heading } = await openVelora(address);
 
-      expect(router.currentRoute.value.path).toBe('/rides');
-      expect(heading().text()).toBe('Rides');
-    },
-  );
+    expect(router.currentRoute.value.path).toBe('/rides');
+    expect(heading().text()).toBe('Rides');
+  });
 
   it('keeps the page when its address is opened again, as a reload does', async () => {
     const { heading } = await openVelora('/zones');

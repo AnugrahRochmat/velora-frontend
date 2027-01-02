@@ -1,25 +1,57 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, inject, nextTick, ref, useTemplateRef } from 'vue';
 import type { Ride } from '../../contract';
-import { ANY_FILTERS, filterRides, NEWEST_FIRST, nextSort, sortRides } from '../../logic/ride-list';
+import {
+  ANY_FILTERS,
+  filterRides,
+  moreRowsLabel,
+  nextSort,
+  ROWS_PER_PRESS,
+  showingText,
+  sortRides,
+  type ListView,
+} from '../../logic/ride-list';
+import { RIDES } from '../../state/rides';
 import NothingMatches from './NothingMatches.vue';
 import RideFilters from './RideFilters.vue';
 import RidesTable from './RidesTable.vue';
 
 const props = defineProps<{ rides: Ride[] }>();
 
-// Lost when the page is left. Story VEL-STO-12 moves them to the ride list's state (AC-11).
-const sort = ref(NEWEST_FIRST);
-const filters = ref(ANY_FILTERS);
+const held = inject(RIDES);
+if (!held) throw new Error('The ride list only works inside the app.');
+const view = held.view;
 
-const matching = computed(() => sortRides(filterRides(props.rides, filters.value), sort.value));
+const matching = computed(() =>
+  sortRides(filterRides(props.rides, view.value.filters), view.value.sort),
+);
+const shown = computed(() => matching.value.slice(0, view.value.rowsAsked));
+
+/** Said after a press for more rows. Emptied when the list changes otherwise. */
+const announcement = ref('');
+
+function change(changes: Partial<ListView>) {
+  announcement.value = '';
+  held?.changeView(changes);
+}
 
 const filterBar = useTemplateRef<{ focusDistanceAny: () => void }>('filterBar');
+const table = useTemplateRef<{ focusDate: (row: number) => void }>('table');
 
 /** AC-9: keeps the sort. The button goes away, so focus moves to the first filter. */
 function clearFilters() {
-  filters.value = ANY_FILTERS;
+  change({ filters: ANY_FILTERS });
   filterBar.value?.focusDistanceAny();
+}
+
+/** AC-6. After the last press the button is gone, so focus moves to the first row added. */
+async function showMore() {
+  const firstAdded = shown.value.length;
+  held?.changeView({ rowsAsked: view.value.rowsAsked + ROWS_PER_PRESS });
+  announcement.value = showingText(shown.value.length, matching.value.length);
+  if (shown.value.length < matching.value.length) return;
+  await nextTick();
+  table.value?.focusDate(firstAdded);
 }
 </script>
 
@@ -27,13 +59,27 @@ function clearFilters() {
   <div class="list">
     <RideFilters
       ref="filterBar"
-      :filters="filters"
+      :filters="view.filters"
       :matching="matching.length"
-      @change="filters = { ...filters, ...$event }"
+      @change="change({ filters: { ...view.filters, ...$event } })"
     />
     <div class="results">
-      <RidesTable :rides="matching" :sort="sort" @sort="sort = nextSort(sort, $event)" />
+      <RidesTable
+        ref="table"
+        :rides="shown"
+        :sort="view.sort"
+        @sort="change({ sort: nextSort(view.sort, $event) })"
+      />
       <NothingMatches v-if="!matching.length" @clear="clearFilters" />
+      <button
+        v-if="shown.length < matching.length"
+        type="button"
+        class="button-secondary more"
+        @click="showMore"
+      >
+        {{ moreRowsLabel(view.sort) }}
+      </button>
+      <div class="visually-hidden" role="status">{{ announcement }}</div>
     </div>
   </div>
 </template>
@@ -54,5 +100,9 @@ function clearFilters() {
   min-width: 0;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+.more {
+  align-self: flex-start;
 }
 </style>

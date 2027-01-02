@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, provide, useTemplateRef, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
+import { useArrivalFocus } from './components/arrival-focus';
 import { useWindowFileDrag } from './components/import/file-drag';
 import ImportPanel from './components/import/ImportPanel.vue';
 import NotRunning from './components/NotRunning.vue';
@@ -24,6 +25,7 @@ const importPanel = createImportPanel(check);
 const route = useRoute();
 const router = useRouter();
 useWindowFileDrag();
+useArrivalFocus(router, pageArea);
 
 const rides = createRides(check);
 // AC-12: when this tab's import ends, however it ends, the list is asked for again.

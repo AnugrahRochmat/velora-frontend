@@ -1,16 +1,23 @@
 /**
  * The ride list. Made once in the app frame, so that it can be asked for again from there when
- * an import ends (AC-12).
+ * an import ends (AC-12), and so that it is found as it was left (AC-11). A reload starts anew.
  */
-import type { InjectionKey } from 'vue';
+import { shallowReadonly, shallowRef, type InjectionKey } from 'vue';
 import { getRides } from '../api/rides';
-import type { Ride } from '../contract';
-import { createPageContent, type PageContentSource } from './page-content';
+import { DEFAULT_VIEW, type ListView } from '../logic/ride-list';
+import { createPageContent } from './page-content';
 
-export type Rides = PageContentSource<Ride[]>;
+export type Rides = ReturnType<typeof createRides>;
 
 export const RIDES: InjectionKey<Rides> = Symbol('rides');
 
-export function createRides(checkRunning: () => Promise<boolean>): Rides {
-  return createPageContent(getRides, checkRunning);
+export function createRides(checkRunning: () => Promise<boolean>) {
+  const view = shallowRef<ListView>(DEFAULT_VIEW);
+  return {
+    ...createPageContent(getRides, checkRunning),
+    view: shallowReadonly(view),
+    changeView: (changes: Partial<ListView>) => {
+      view.value = { ...view.value, ...changes };
+    },
+  };
 }
