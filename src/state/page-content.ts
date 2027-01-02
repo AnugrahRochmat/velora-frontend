@@ -39,9 +39,9 @@ export function createPageContent<T>(load: () => Promise<T>, checkRunning: () =>
     }
   }
 
-  /** Asks with the placeholders showing. */
+  /** For opening the page: what is already held shows at once, otherwise the placeholders. */
   function show() {
-    state.value = { status: 'loading' };
+    if (state.value.status !== 'loaded') state.value = { status: 'loading' };
     return update();
   }
 

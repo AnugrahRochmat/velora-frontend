@@ -35,7 +35,7 @@ const TWO_RIDES = [
 ];
 
 describe('the list (AC-1, AC-2)', () => {
-  it('has the drawn columns, and no links yet', async () => {
+  it('has the drawn columns', async () => {
     const { app } = await open(TWO_RIDES);
 
     const names = app.findAll('thead th[scope="col"]').map((th) => th.get('span').text());
@@ -49,7 +49,6 @@ describe('the list (AC-1, AC-2)', () => {
       'Cadence',
       'Climbing',
     ]);
-    expect(app.find('tbody a').exists()).toBe(false);
   });
 
   it('shows one row per ride, newest first', async () => {
@@ -164,14 +163,15 @@ describe('loading and failing (AC-14)', () => {
 });
 
 describe('opening Rides again (AC-12)', () => {
-  it('shows a ride added in the meantime, after placeholders', async () => {
+  it('shows the held rows at once, then the ride added in the meantime', async () => {
     const { velora, app, choose, main } = await open(TWO_RIDES);
     await choose('Settings');
     velora.rides.unshift(aRide({ id: 3, startedAt: '2026-11-22T06:00:00Z' }));
 
     velora.holdRides();
     await choose('Rides');
-    expect(main()).toContain('Loading your rides');
+    expect(main()).not.toContain('Loading your rides');
+    expect(app.findAll('tbody tr')).toHaveLength(2);
 
     velora.answerRides();
     await flushPromises();

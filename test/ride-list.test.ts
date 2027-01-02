@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rideRow, ridesSentence } from '../src/logic/ride-list';
+import { moreRowsLabel, rideRow, ridesSentence, showingText } from '../src/logic/ride-list';
 import { aRide } from './a-ride';
 
 const NOW = new Date('2026-11-22T12:00:00Z');
@@ -13,6 +13,7 @@ describe('a row (AC-2)', () => {
       id: 1,
       date: 'Sat 21 Nov',
       timeOfDay: 'Morning',
+      linkName: 'Sat 21 Nov, Morning, 42.3 km',
       profile: 'M0 33 L0 30 L80.4 15.5 L80.4 33 Z',
       distance: { number: '42.3', unit: 'km' },
       time: { number: '1:38:20' },
@@ -65,5 +66,19 @@ describe('the sentence above the list (AC-5)', () => {
     expect(sentence('2026-11-21T08:00:00Z', '2025-06-03T08:00:00Z')).toBe(
       '2 rides since June 2025. Sort by any column, or filter to find one.',
     );
+  });
+});
+
+describe('the button for more rows and what it announces (AC-6)', () => {
+  it.each([
+    ['date', 'descending', 'Show older rides'],
+    ['date', 'ascending', 'Show more rides'],
+    ['distance', 'descending', 'Show more rides'],
+  ] as const)('sorted by %s %s it says "%s"', (column, direction, label) => {
+    expect(moreRowsLabel({ column, direction })).toBe(label);
+  });
+
+  it('counts the shown of the matching rides', () => {
+    expect(showingText(24, 30)).toBe('Showing 24 of 30 rides');
   });
 });

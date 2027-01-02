@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import { MENU_GROUPS } from '../pages';
 import VeloraMark from './VeloraMark.vue';
 
 const emit = defineEmits<{ choose: [] }>();
+const route = useRoute();
 
 async function choose(event: MouseEvent, navigate: (event: MouseEvent) => Promise<unknown>) {
   await navigate(event);
@@ -38,7 +39,7 @@ async function choose(event: MouseEvent, navigate: (event: MouseEvent) => Promis
         >
           <a
             :href="href"
-            :aria-current="isExactActive ? 'page' : undefined"
+            :aria-current="isExactActive || route.meta.menuPath === page.path ? 'page' : undefined"
             @click="choose($event, navigate)"
           >
             {{ page.name }}

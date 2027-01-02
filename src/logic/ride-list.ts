@@ -1,7 +1,14 @@
 /** What the ride list shows of the saved rides, and in which order. */
 import type { Ride } from '../contract';
 import { shapePath } from './ride-shape';
-import { dateParts, oneDecimal, rideDate, ridingTime, timeOfDay } from './ride-values';
+import {
+  dateParts,
+  distanceText,
+  oneDecimal,
+  rideDate,
+  ridingTime,
+  timeOfDay,
+} from './ride-values';
 
 export interface ShownValue {
   number: string;
@@ -15,10 +22,14 @@ const recorded = (value: number | null, unit: string, write: (value: number) => 
 
 /** One ride as its row writes it. `null` stands for a value that was not recorded (AC-3). */
 export function rideRow(ride: Ride, now: Date, timeZone?: string) {
+  const date = rideDate(ride.startedAt, now, timeZone);
+  const partOfDay = timeOfDay(ride.startedAt, timeZone);
   return {
     id: ride.id,
-    date: rideDate(ride.startedAt, now, timeZone),
-    timeOfDay: timeOfDay(ride.startedAt, timeZone),
+    date,
+    timeOfDay: partOfDay,
+    /** Tells two rides of one day apart where only the date is read out. */
+    linkName: `${date}, ${partOfDay}, ${distanceText(ride.distanceKm)}`,
     profile: shapePath(ride.distanceKm, ride.shape),
     distance: shown(oneDecimal(ride.distanceKm), 'km'),
     time: shown(ridingTime(ride.ridingSeconds)),
@@ -138,3 +149,30 @@ export function sortRides(rides: Ride[], { column, direction }: Sort): Ride[] {
     return sign * (a - b) || newestFirst;
   });
 }
+
+/** The list starts at this many rows, and each press asks for as many more (AC-6). */
+export const ROWS_PER_PRESS = 12;
+
+/** What the user has made of the list. Kept while the tab stays open (AC-11). */
+export interface ListView {
+  sort: Sort;
+  filters: RideFilters;
+  /** Kept through sorting and filtering, also when fewer rides match (AC-6). */
+  rowsAsked: number;
+}
+
+export const DEFAULT_VIEW: ListView = {
+  sort: NEWEST_FIRST,
+  filters: ANY_FILTERS,
+  rowsAsked: ROWS_PER_PRESS,
+};
+
+/** The next rows are older rides only when the list is newest first. */
+export function moreRowsLabel({ column, direction }: Sort): string {
+  const isNewestFirst = column === NEWEST_FIRST.column && direction === NEWEST_FIRST.direction;
+  return isNewestFirst ? 'Show older rides' : 'Show more rides';
+}
+
+/** What a screen reader hears after more rows are added. */
+export const showingText = (shownCount: number, matchingCount: number) =>
+  `Showing ${String(shownCount)} of ${rideCount(matchingCount)}`;
